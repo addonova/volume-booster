@@ -121,6 +121,15 @@ function sendQuery(type) {
   });
 }
 
+function updateSliderFill(value) {
+  const slider = $('.volume-slider');
+  if (!slider) return;
+  const min = Number(slider.min || 0);
+  const max = Number(slider.max || 600);
+  const fill = max > min ? ((value - min) / (max - min)) * 100 : 0;
+  slider.style.setProperty('--fill', `${Math.max(0, Math.min(100, fill))}%`);
+}
+
 function setQuery(data) {
   if (!data || !data.type || !data.val) return;
   const value = Number.isInteger(data.val) ? data.val : 0;
@@ -128,6 +137,7 @@ function setQuery(data) {
   const current = $('.volume-current-value');
   if (slider) slider.value = value;
   if (current) current.innerText = value;
+  updateSliderFill(value);
   if (data.type === 'volume' && speakerAnimation) speakerAnimation.gain(value);
 }
 
@@ -162,6 +172,7 @@ function renderTabList(list = []) {
       if (!tabElement) return;
 
       tabElement.dataset.tabId = tab.id;
+      if (tab.id == POPUP_ID || tab.active) tabElement.classList.add('is-active');
       const icon = fragment.querySelector('.tab__icon-image');
       if (icon && tab.favIconUrl) icon.src = tab.favIconUrl;
 
@@ -204,10 +215,24 @@ function initSize() {
 }
 
 function initLinks() {
-  $('#header-icons a')?.setAttribute('href', LINKS.support);
-  $('.footer-fb')?.addEventListener('click', () => sendToBackground('url', { url: LINKS.facebook }));
-  $('.footer-yt')?.addEventListener('click', () => sendToBackground('url', { url: LINKS.youtube }));
-  $('.footer-web')?.addEventListener('click', () => sendToBackground('url', { url: LINKS.twitter }));
+  $('#header-icons')?.setAttribute('href', LINKS.support);
+  const helpers = [
+    ['.footer-fb', LINKS.facebook],
+    ['.footer-yt', LINKS.youtube],
+    ['.footer-web', LINKS.twitter],
+  ];
+  helpers.forEach(([selector, url]) => {
+    const element = $(selector);
+    if (!element) return;
+    const open = () => sendToBackground('url', { url });
+    element.addEventListener('click', open);
+    element.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        open();
+      }
+    });
+  });
 }
 
 async function initButton() {
@@ -215,8 +240,7 @@ async function initButton() {
   if (label) label.textContent = i18n.getMessage(POPUP_ID ? 'close' : 'popup');
 
   if (POPUP_ID) {
-    const button = $('.popupbtn');
-    if (button) button.style.background = '#fc6060';
+    $('.popupbtn')?.classList.add('is-close');
     const img = $('.popupbtn img');
     if (img) img.src = asset('icons/close.svg');
   }
@@ -278,6 +302,7 @@ function setMode(mode) {
   }
   const current = $('.volume-current-value');
   if (current) current.innerText = mode.default;
+  updateSliderFill(mode.default);
 
   sendQuery(mode.name);
 
@@ -291,13 +316,22 @@ function setMode(mode) {
   if (name) name.innerText = i18n.getMessage(mode.name);
 
   const others = $('#others');
-  if (others) others.style.display = mode.name === 'volume' ? 'none' : 'block';
+  if (others) others.style.display = mode.name === 'volume' ? 'none' : 'flex';
   if (mode.name === 'volume') {
     if (speakerAnimation) speakerAnimation.gain(mode.default);
   } else {
     const img = $('#others img');
     if (img) img.src = mode.icon;
   }
+
+  const modeIndex = SETTINGS.indexOf(mode);
+  document.querySelectorAll('.mode-dot').forEach((dot, index) => {
+    const active = index === modeIndex;
+    dot.classList.toggle('is-active', active);
+    dot.setAttribute('aria-selected', String(active));
+    dot.title = i18n.getMessage(SETTINGS[index].name);
+    dot.setAttribute('aria-label', i18n.getMessage(SETTINGS[index].name));
+  });
 }
 
 async function initBooster() {
@@ -346,6 +380,7 @@ function initMute() {
     if (slider) slider.value = 0;
     const current = $('.volume-current-value');
     if (current) current.innerText = 0;
+    updateSliderFill(0);
     sendToBackground('boost', {
       type: 'volume',
       value: 0,
@@ -370,6 +405,7 @@ function initReset() {
     if (slider) slider.value = mode.default;
     const current = $('.volume-current-value');
     if (current) current.innerText = mode.default;
+    updateSliderFill(mode.default);
     sendToBackground('reset');
     const img = $('.resetbtn img');
     if (img) img.style.transform = img.style.transform === '' ? 'rotate(720deg) translateZ(0)' : '';
@@ -381,6 +417,7 @@ function initSlider() {
     const value = Number(event.currentTarget.value);
     const current = $('.volume-current-value');
     if (current) current.innerText = value;
+    updateSliderFill(value);
     const boosterMode = await getStorage('boosterMode');
     const mode = SETTINGS[boosterMode != undefined ? boosterMode : 0] || SETTINGS[0];
     sendToBackground('boost', {
@@ -405,6 +442,17 @@ function initArrows() {
     const mode = boosterMode != undefined ? boosterMode : 0;
     await setStorage('boosterMode', mode === 3 ? 0 : mode + 1);
     await initBooster();
+  });
+}
+
+function initModeDots() {
+  document.querySelectorAll('.mode-dot').forEach((dot) => {
+    dot.addEventListener('click', async () => {
+      const mode = Number(dot.dataset.mode);
+      if (!Number.isInteger(mode) || mode < 0 || mode >= SETTINGS.length) return;
+      await setStorage('boosterMode', mode);
+      await initBooster();
+    });
   });
 }
 
@@ -436,6 +484,7 @@ async function load() {
   initReset();
   initSlider();
   initArrows();
+  initModeDots();
 }
 
 connectBackground();

@@ -3,33 +3,33 @@
 
 <head>
   <meta charset=utf-8>
+  <meta name=viewport content="width=device-width, initial-scale=1">
   <link href="./style.css" rel="stylesheet">
   <title>Volume Booster</title>
 </head>
 <body>
 
-  <div class="top-label">
+  <header class="top-label">
     <div class="manu">
       <div class="icon">
-        <img data-icon="icon-64.png">
-        <img class="title" data-icon="title.png"/>
+        <img class="app-logo" data-icon="icon-64.png" alt="">
+        <img class="title" data-icon="title.png" alt="Volume Booster">
       </div>
-      <div id="header-icons" title="Support">
-        <a target="_blank" href="#">
-          <img class="material-icons" data-icon="help.svg"></a>
-      </div>
+      <a id="header-icons" class="help-link" target="_blank" rel="noopener noreferrer" title="Support" aria-label="Support">
+        <img data-icon="help.svg" alt="">
+      </a>
     </div>
-  </div>
+  </header>
 
-  <div class="content">
-    <div class="box">
-      <button class="popupbtn">
-        <img data-icon="popup.svg">
+  <main class="content">
+    <div class="box" role="toolbar">
+      <button class="popupbtn" type="button">
+        <img data-icon="popup.svg" alt="">
         <span></span>
       </button>
 
-      <button class="resetbtn">
-        <img data-icon="reset.svg">
+      <button class="resetbtn" type="button">
+        <img data-icon="reset.svg" alt="">
         <span data-message="reset"></span>
       </button>
 
@@ -38,43 +38,50 @@
         <label class="estado" for="toogle">
           <span class="aprobado" data-message="light"></span>
           <span class="desaprobado" data-message="dark"></span>
+          <span class="switch-thumb" aria-hidden="true"></span>
         </label>
       </div>
     </div>
 
-    <div class="des">
-      <span data-message="short_description"></span>
-    </div>
+    <p class="des" data-message="short_description"></p>
 
-    <div class="controlls">
-      <div class="speaker">
-        <div id="volume"></div>
-        <div id="others">
-          <img data-icon="drum.svg"/>
+    <section class="boost-card">
+      <div class="controlls">
+        <button class="speaker" id="volume" type="button" aria-label="Mute"></button>
+        <div class="slider">
+          <input class="volume-slider" type="range" autofocus step="1" aria-label="Boost level">
         </div>
       </div>
-      <section class="slider">
-        <input class="volume-slider" type="range" autofocus step="1">
-      </section>
-    </div>
 
-    <section class="info">
-      <span class="volume-min"></span>
-      <span class="volume-current">
-        <button class="left-arrow">
-          <img data-icon="arrow-left.svg"/>
-        </button>
-        <span class="volume-name"></span>
-        <span>: </span> 
-        <span class="volume-current-value">100</span><span class="units"> %</span>
-        <button class="right-arrow">
-          <img data-icon="arrow-right.svg"/>
-        </button>
-      </span>
-      <span class="volume-max">600 %</span>
+      <div class="info">
+        <span class="volume-min"></span>
+        <span class="volume-current">
+          <button class="left-arrow" type="button" aria-label="Previous mode">
+            <img data-icon="arrow-left.svg" alt="">
+          </button>
+          <span class="volume-name"></span>
+          <span class="separator">: </span>
+          <span class="volume-current-value" aria-live="polite">100</span><span class="units"> %</span>
+          <button class="right-arrow" type="button" aria-label="Next mode">
+            <img data-icon="arrow-right.svg" alt="">
+          </button>
+        </span>
+        <span class="volume-max">600 %</span>
+      </div>
+
+      <div class="mode-row">
+        <div class="mode-dots" role="tablist">
+          <button class="mode-dot" type="button" data-mode="0" role="tab" aria-selected="true"></button>
+          <button class="mode-dot" type="button" data-mode="1" role="tab" aria-selected="false"></button>
+          <button class="mode-dot" type="button" data-mode="2" role="tab" aria-selected="false"></button>
+          <button class="mode-dot" type="button" data-mode="3" role="tab" aria-selected="false"></button>
+        </div>
+        <div id="others" class="mode-badge">
+          <img data-icon="drum.svg" alt="">
+        </div>
+      </div>
     </section>
 
-    <section class="volume-info"></section>
     <section class="tabs">
       <div class="tabs__title" data-message="deactive_tabs"></div>
       <div class="tabs__list"></div>
@@ -88,8 +95,9 @@
         <div class="tab__item tabs__list_display tab__title"></div>
       </a>
     </template>
-    <div class="noti-block" data-message="notice">
-    </div>
+
+    <p class="noti-block" data-message="notice"></p>
+
     <div class="stars">
       <span class="star" data-action="support"></span>
       <span class="star" data-action="support"></span>
@@ -97,19 +105,22 @@
       <span class="star" data-action="review"></span>
       <span class="star" data-action="review"></span>
     </div>
-    <div class="footer">
-      <div class="footer-text">Sound Booster v.1.0.2</div>
-      <div class="footer-fb center">
-        <img data-icon="fb.svg"/>
+
+    <footer class="footer">
+      <span class="footer-text"></span>
+      <div class="footer-social">
+        <span class="footer-fb center" role="button" tabindex="0" aria-label="Facebook">
+          <img data-icon="fb.svg" alt="">
+        </span>
+        <span class="footer-yt center" role="button" tabindex="0" aria-label="YouTube">
+          <img data-icon="yt.svg" alt="">
+        </span>
+        <span class="footer-web center" role="button" tabindex="0" aria-label="X">
+          <img data-icon="x.svg" alt="">
+        </span>
       </div>
-      <div class="footer-yt center">
-          <img data-icon="yt.svg"/>
-      </div>
-      <div class="footer-web center">
-          <img data-icon="x.svg"/>
-      </div>
-    </div>
-  </div>
+    </footer>
+  </main>
 
   <script type="module" src="./main.js"></script>
 </body>
