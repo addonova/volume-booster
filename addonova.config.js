@@ -47,7 +47,7 @@ export default defineConfig({
     commands: {
       _execute_action: {
         suggested_key: {
-          default: 'Ctrl+Shift+V',
+          default: 'Alt+Shift+V',
         },
       },
     },
