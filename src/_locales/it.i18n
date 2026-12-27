@@ -1,0 +1,34 @@
+@app_name
+Volume Booster - Aumenta il suono
+
+@active_tabs
+Schede attive che riproducono audio:
+
+@deactive_tabs
+Non ci sono schede con audio in questo momento
+
+@reset
+reset
+
+@volume
+Volume
+
+@close
+vicino
+
+@short_description
+Aumenta il volume fino al 600% e controlla l'audio su qualsiasi scheda: premi Ctrl + Maiusc + V per aprire.
+
+@mid
+Voce
+
+@treble
+Piatti
+
+@app_description
+L'amplificatore di volume aumenta il volume su qualsiasi scheda! 
+Amplificatore dei bassi e controllo EQ nel tuo browser.
+
+@notice
+Il volume elevato può danneggiare gli altoparlanti o l'udito. 
+Si prega di utilizzare con attenzione.

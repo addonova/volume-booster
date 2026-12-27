@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.local
+.DS_Store
+demo
+
+# Addonova browser profiles and cache
+.addonova/

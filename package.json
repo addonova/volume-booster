@@ -1,0 +1,27 @@
+{
+  "name": "volume-booster",
+  "private": true,
+  "version": "1.2.8",
+  "description": "Unleash the power of sound on your browser!",
+  "type": "module",
+  "scripts": {
+    "dev": "addonova dev --browser chrome",
+    "clean": "addonova clean",
+    "prebuild": "addonova clean",
+    "build": "addonova build",
+    "build:all": "addonova clean && addonova build",
+    "build:chrome": "addonova build --browser chrome",
+    "build:edge": "addonova build --browser edge",
+    "build:opera": "addonova build --browser opera",
+    "build:naver": "addonova build --browser naver",
+    "validate": "addonova validate",
+    "analyze": "addonova analyze",
+    "pack": "addonova pack"
+  },
+  "dependencies": {
+    "@addonova/browser": "0.4.0"
+  },
+  "devDependencies": {
+    "addonova": "1.2.5"
+  }
+}

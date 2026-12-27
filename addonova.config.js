@@ -1,0 +1,55 @@
+import { defineConfig } from 'addonova';
+
+const EXT_ID_PLACEHOLDER = '__EXT_ID__';
+
+export default defineConfig({
+  browsers: {
+    chrome: {
+      define: {
+        __REVIEW_LINK__: JSON.stringify(`https://chromewebstore.google.com/detail/${EXT_ID_PLACEHOLDER}/reviews`),
+      },
+    },
+    edge: {
+      define: {
+        __REVIEW_LINK__: JSON.stringify(`https://microsoftedge.microsoft.com/addons/detail/${EXT_ID_PLACEHOLDER}`),
+      },
+    },
+    opera: {
+      define: {
+        __REVIEW_LINK__: JSON.stringify('https://addons.opera.com/en/extensions/details/volume-booster-increase-sound/'),
+      },
+    },
+    naver: {
+      define: {
+        __REVIEW_LINK__: JSON.stringify(`https://store.whale.naver.com/detail/${EXT_ID_PLACEHOLDER}`),
+      },
+    },
+  },
+  browserApi: 'bundle',
+  minify: false,
+  manifest: {
+    name: '__MSG_app_name__',
+    version: '1.2.8',
+    description: '__MSG_app_description__',
+    default_locale: 'en',
+    short_name: 'volume',
+    homepage_url: 'https://www.codehemu.in/2026/02/volume-booster-project.html',
+    permissions: ['tabs', 'tabCapture', 'storage', 'offscreen'],
+    host_permissions: ['<all_urls>'],
+    action: {
+      default_title: '__MSG_app_name__',
+      default_icon: {
+        32: 'icons/icon-32.png',
+        48: 'icons/icon-48.png',
+        64: 'icons/icon-64.png',
+      },
+    },
+    commands: {
+      _execute_action: {
+        suggested_key: {
+          default: 'Ctrl+Shift+V',
+        },
+      },
+    },
+  },
+});
