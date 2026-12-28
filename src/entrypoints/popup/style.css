@@ -393,7 +393,7 @@ body.dark .notification__message {
   white-space: nowrap;
 }
 
-.notification__arrow {
+.notification__chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -405,9 +405,9 @@ body.dark .notification__message {
   background: var(--accent);
 }
 
-.notification__arrow img {
-  width: 11px;
-  height: 11px;
+.notification__chip img {
+  width: 12px;
+  height: 12px;
 }
 
 .notification__message a {

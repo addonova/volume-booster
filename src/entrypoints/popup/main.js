@@ -355,15 +355,24 @@ function initTranslate() {
   });
 }
 
+const TIP_ICON_TOKENS = {
+  __ARROW_ICONS__: { icons: ['arrow-left.svg', 'arrow-right.svg'], label: 'arrow buttons' },
+  __POPUP_ICON__: { icons: ['popup.svg'], label: 'popup button' },
+  __RESET_ICON__: { icons: ['reset.svg'], label: 'reset button' },
+  __SPEAKER_ICON__: { icons: ['speaker.svg'], label: 'speaker icon' },
+};
+
 function getTipMessage(key) {
   const message = i18n.getMessage(key);
   if (!message) return '';
-  const arrows = ['arrow-left.svg', 'arrow-right.svg']
-    .map((icon) => `<span class="notification__arrow"><img src="${asset('icons/' + icon)}" alt="" aria-hidden="true"></span>`)
-    .join('');
-  return message
-    .replace(/__REVIEW_LINK__/g, LINKS.review || '#')
-    .replace(/__ARROW_ICONS__/g, arrows);
+  let result = message.replace(/__REVIEW_LINK__/g, LINKS.review || '#');
+  for (const [token, { icons, label }] of Object.entries(TIP_ICON_TOKENS)) {
+    const markup = icons
+      .map((icon) => `<span class="notification__chip" role="img" aria-label="${label}"><img src="${asset('icons/' + icon)}" alt=""></span>`)
+      .join('');
+    result = result.split(token).join(markup);
+  }
+  return result;
 }
 
 async function initTip() {

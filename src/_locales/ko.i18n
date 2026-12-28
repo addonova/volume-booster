@@ -78,16 +78,16 @@ Use the dots or __ARROW_ICONS__ to switch between Volume, Bass, Voice and Cymbal
 Tip: floating window
 
 @tip_popup_message
-Press <strong>popup</strong> to open the booster in a separate window while you browse.
+Press __POPUP_ICON__ <strong>Popup</strong> to open the booster in a separate window while you browse.
 
 @tip_mute_title
 Tip: quick mute
 
 @tip_mute_message
-Tap the <strong>speaker</strong> icon to mute instantly.
+Tap the __SPEAKER_ICON__ <strong>Speaker</strong> to mute instantly.
 
 @tip_reset_title
 Tip: reset sound
 
 @tip_reset_message
-Press <strong>reset</strong> to restore the default level for the current mode.
+Press __RESET_ICON__ to restore the default level for the current mode.
