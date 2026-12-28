@@ -19,6 +19,7 @@ export default defineConfig({
       define: {
         __REVIEW_LINK__: JSON.stringify('https://addons.opera.com/en/extensions/details/volume-booster-increase-sound/'),
       },
+      locales: ['en', 'es', 'fa', 'fi', 'fr', 'it', 'ja', 'ko', 'ru', 'sv', 'sw', 'zh-CN', 'zh-TW'],
     },
     naver: {
       define: {
