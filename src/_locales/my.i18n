@@ -13,9 +13,6 @@ Active tabs များအသံကစားခြင်း -
 @close
 နီးစပ်
 
-@short_description
-အသံအတိုးအကျယ်ကို 600% အထိ မြှင့်တင်ပြီး မည်သည့်တက်ဘ်တွင်မဆို အသံကို ထိန်းချုပ်ပါ — ဖွင့်ရန် Alt + Shift + V ကိုနှိပ်ပါ။
-
 @mid
 စကားသံ
 
@@ -28,3 +25,30 @@ Active tabs များအသံကစားခြင်း -
 @notice
 အသံအတိုးအကျယ်သည် သင်၏စပီကာ သို့မဟုတ် အကြားအာရုံကို ထိခိုက်နိုင်သည်။ 
 ဂရုတစိုက်အသုံးပြုပါ။
+
+@tip_dismiss
+Dismiss tip
+
+@tip_shortcut_title
+Tip: keyboard shortcut
+
+@tip_shortcut_message
+<strong>Ctrl+Shift+6</strong> is a shortcut to open Volume Booster.
+
+@tip_keys_title
+Tip: use keys 0 - 6
+
+@tip_keys_message
+Right after opening Volume Booster, press keys <strong>0</strong> to <strong>6</strong> to set volume from 0% to 600%.
+
+@tip_arrows_title
+Tip: adjust with arrow keys
+
+@tip_arrows_message
+Use <strong>Up/Down</strong> or <strong>Left/Right</strong> arrow keys to adjust the current level.
+
+@tip_rate_title
+Enjoying Volume Booster?
+
+@tip_rate_message
+If you like Volume Booster, please <a href="__REVIEW_LINK__" target="_blank" rel="noopener noreferrer">rate it</a> to support the project.

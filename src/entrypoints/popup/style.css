@@ -261,6 +261,84 @@ body {
   color: var(--muted);
 }
 
+.des.is-hidden {
+  display: none;
+}
+
+.notification {
+  display: none;
+  position: relative;
+  width: 100%;
+  padding: 10px 34px 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  color: var(--text);
+}
+
+.notification.is-active {
+  display: block;
+}
+
+.notification__close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.notification__close:hover,
+.notification__close:focus-visible {
+  background: var(--surface-2);
+  color: var(--text);
+  outline: none;
+}
+
+.notification__title {
+  margin-bottom: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.notification__message {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.notification__message strong {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.notification__message a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.notification__message ul {
+  margin: 6px 0 0 16px;
+  padding: 0;
+  list-style: disc;
+}
+
+.notification__message li + li {
+  margin-top: 4px;
+}
+
 .boost-card {
   width: 100%;
   padding: 16px 16px 12px;

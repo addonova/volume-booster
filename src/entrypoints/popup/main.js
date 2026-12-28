@@ -33,6 +33,36 @@ const SETTINGS = [
 ];
 
 const POPUP_ID = new URLSearchParams(window.location.search).get('tabId');
+const DISMISSED_TIPS_KEY = 'dismissedTips';
+const LEGACY_TIP_IDS = {
+  'shortcut-alt-shift-v': 'cvifms5exdmqy2g3ar4kzhmxi4zepvvq',
+};
+const TIPS = [
+  {
+    id: 'cvifms5exdmqy2g3ar4kzhmxi4zepvvq',
+    priority: 750,
+    titleKey: 'tip_shortcut_title',
+    messageKey: 'tip_shortcut_message',
+  },
+  {
+    id: 'h6s5u6eqgjpxwqasujret4vz2pnkj945',
+    priority: 500,
+    titleKey: 'tip_keys_title',
+    messageKey: 'tip_keys_message',
+  },
+  {
+    id: 'tk7tse8yedvsdyve2dtpzd349hkbnugk',
+    priority: 250,
+    titleKey: 'tip_arrows_title',
+    messageKey: 'tip_arrows_message',
+  },
+  {
+    id: 'v3za9vcy6rji3kx3t32wzjdqi7ztqmxw',
+    priority: 1,
+    titleKey: 'tip_rate_title',
+    messageKey: 'tip_rate_message',
+  },
+];
 
 const $ = (selector) => {
   if (typeof selector !== 'string' || typeof document === 'undefined') return null;
@@ -287,9 +317,82 @@ function initTranslate() {
   document.querySelectorAll('[data-message]').forEach((element) => {
     const key = element.dataset.message;
     const message = i18n.getMessage(key);
-    if (message) element.textContent = message;
-    else console.error('Missing chrome.i18n message:', key);
+    if (!message) {
+      console.error('Missing chrome.i18n message:', key);
+      return;
+    }
+    element.textContent = message;
   });
+
+  document.querySelectorAll('[data-message-aria-label]').forEach((element) => {
+    const key = element.getAttribute('data-message-aria-label');
+    const message = i18n.getMessage(key);
+    if (message) element.setAttribute('aria-label', message);
+  });
+}
+
+function getTipMessage(key) {
+  const message = i18n.getMessage(key);
+  if (!message) return '';
+  return message.replace(/__REVIEW_LINK__/g, LINKS.review || '#');
+}
+
+async function initTip() {
+  const notification = $('#tip-notification');
+  const closeButton = $('#tip-close');
+  const title = $('#tip-title');
+  const message = $('#tip-message');
+  const description = $('.des');
+  if (!notification || !closeButton || !title || !message) return;
+
+  const storedDismissed = await getStorage(DISMISSED_TIPS_KEY);
+  const dismissedTips = Array.isArray(storedDismissed) ? [...storedDismissed] : [];
+  let migrated = false;
+  for (const [legacyId, currentId] of Object.entries(LEGACY_TIP_IDS)) {
+    if (dismissedTips.includes(legacyId) && !dismissedTips.includes(currentId)) {
+      dismissedTips.push(currentId);
+      migrated = true;
+    }
+  }
+
+  if (migrated) await setStorage(DISMISSED_TIPS_KEY, dismissedTips);
+
+  const eligible = TIPS
+    .filter((tip) => !dismissedTips.includes(tip.id))
+    .filter((tip) => tip.id !== 'v3za9vcy6rji3kx3t32wzjdqi7ztqmxw' || Boolean(LINKS.review))
+    .sort((a, b) => b.priority - a.priority);
+
+  const tip = eligible[0];
+  if (!tip) {
+    description?.classList.remove('is-hidden');
+    return;
+  }
+
+  const titleText = i18n.getMessage(tip.titleKey);
+  const messageHtml = getTipMessage(tip.messageKey);
+  if (!titleText || !messageHtml) {
+    description?.classList.remove('is-hidden');
+    return;
+  }
+
+  title.textContent = titleText;
+  message.innerHTML = messageHtml;
+  notification.classList.add('is-active');
+  description?.classList.add('is-hidden');
+
+  closeButton.addEventListener('click', async () => {
+    notification.classList.remove('is-active');
+    description?.classList.remove('is-hidden');
+    const current = await getStorage(DISMISSED_TIPS_KEY);
+    const currentTips = Array.isArray(current) ? [...current] : [];
+    for (const [legacyId, currentId] of Object.entries(LEGACY_TIP_IDS)) {
+      if (currentTips.includes(legacyId) && !currentTips.includes(currentId)) {
+        currentTips.push(currentId);
+      }
+    }
+    if (!currentTips.includes(tip.id)) currentTips.push(tip.id);
+    await setStorage(DISMISSED_TIPS_KEY, currentTips);
+  }, { once: true });
 }
 
 function setMode(mode) {
@@ -412,20 +515,63 @@ function initReset() {
   });
 }
 
+async function applyCurrentModeValue(value) {
+  const boosterMode = await getStorage('boosterMode');
+  const mode = SETTINGS[boosterMode != undefined ? boosterMode : 0] || SETTINGS[0];
+  const min = Number(mode.min);
+  const max = Number(mode.max);
+  const clamped = Math.max(min, Math.min(max, Number(value)));
+  const slider = $('.volume-slider');
+  if (slider) slider.value = clamped;
+  const current = $('.volume-current-value');
+  if (current) current.innerText = clamped;
+  updateSliderFill(clamped);
+  sendToBackground('boost', {
+    type: mode.name,
+    value: clamped,
+    tabId: await getTargetTabId(),
+  });
+  if (mode.name === 'volume' && speakerAnimation) speakerAnimation.gain(clamped);
+}
+
 function initSlider() {
   $('.volume-slider')?.addEventListener('input', async (event) => {
-    const value = Number(event.currentTarget.value);
-    const current = $('.volume-current-value');
-    if (current) current.innerText = value;
-    updateSliderFill(value);
-    const boosterMode = await getStorage('boosterMode');
-    const mode = SETTINGS[boosterMode != undefined ? boosterMode : 0] || SETTINGS[0];
-    sendToBackground('boost', {
-      type: mode.name,
-      value,
-      tabId: await getTargetTabId(),
-    });
-    if (mode.name === 'volume' && speakerAnimation) speakerAnimation.gain(value);
+    await applyCurrentModeValue(Number(event.currentTarget.value));
+  });
+}
+
+function initKeyboardTips() {
+  document.addEventListener('keydown', async (event) => {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    const target = event.target;
+    const tag = target && target.tagName ? target.tagName.toLowerCase() : '';
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || (target && target.isContentEditable)) return;
+
+    if (event.key >= '0' && event.key <= '6') {
+      event.preventDefault();
+      const boosterMode = await getStorage('boosterMode');
+      if ((boosterMode != undefined ? boosterMode : 0) !== 0) {
+        await setStorage('boosterMode', 0);
+        await initBooster();
+      }
+      await applyCurrentModeValue(Number(event.key) * 100);
+      return;
+    }
+
+    if (event.key === 'ArrowUp' || event.key === 'ArrowRight') {
+      const slider = $('.volume-slider');
+      if (!slider) return;
+      event.preventDefault();
+      await applyCurrentModeValue(Number(slider.value) + 10);
+      return;
+    }
+
+    if (event.key === 'ArrowDown' || event.key === 'ArrowLeft') {
+      const slider = $('.volume-slider');
+      if (!slider) return;
+      event.preventDefault();
+      await applyCurrentModeValue(Number(slider.value) - 10);
+    }
   });
 }
 
@@ -474,6 +620,7 @@ async function load() {
   initSecurity();
   initCopyright();
   initTranslate();
+  await initTip();
   await initBooster();
 
   initTabListClick();
@@ -485,6 +632,7 @@ async function load() {
   initSlider();
   initArrows();
   initModeDots();
+  initKeyboardTips();
 }
 
 connectBackground();

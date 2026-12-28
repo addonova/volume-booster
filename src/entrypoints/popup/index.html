@@ -43,7 +43,13 @@
       </div>
     </div>
 
-    <p class="des" data-message="short_description"></p>
+    <p class="des" data-message="app_description"></p>
+
+    <section class="notification" id="tip-notification" role="status" aria-live="polite">
+      <button type="button" class="notification__close" id="tip-close" aria-label="Dismiss tip" data-message-aria-label="tip_dismiss">&times;</button>
+      <p class="notification__title" id="tip-title"></p>
+      <p class="notification__message" id="tip-message"></p>
+    </section>
 
     <section class="boost-card">
       <div class="controlls">

@@ -13,9 +13,6 @@ Volume Booster - ხმის გაზრდა
 @volume
 ტომი
 
-@short_description
-გაზარდეთ ხმა 600%-მდე და აკონტროლეთ ხმა ნებისმიერ ჩანართზე — გასახსნელად დააჭირეთ Alt + Shift + V.
-
 @mid
 ხმა
 
@@ -25,3 +22,30 @@ Volume Booster - ხმის გაზრდა
 @notice
 მაღალმა ხმამ შეიძლება დააზიანოს თქვენი დინამიკები ან სმენა. 
 გთხოვთ გამოიყენოთ ფრთხილად.
+
+@tip_dismiss
+Dismiss tip
+
+@tip_shortcut_title
+Tip: keyboard shortcut
+
+@tip_shortcut_message
+<strong>Ctrl+Shift+6</strong> is a shortcut to open Volume Booster.
+
+@tip_keys_title
+Tip: use keys 0 - 6
+
+@tip_keys_message
+Right after opening Volume Booster, press keys <strong>0</strong> to <strong>6</strong> to set volume from 0% to 600%.
+
+@tip_arrows_title
+Tip: adjust with arrow keys
+
+@tip_arrows_message
+Use <strong>Up/Down</strong> or <strong>Left/Right</strong> arrow keys to adjust the current level.
+
+@tip_rate_title
+Enjoying Volume Booster?
+
+@tip_rate_message
+If you like Volume Booster, please <a href="__REVIEW_LINK__" target="_blank" rel="noopener noreferrer">rate it</a> to support the project.

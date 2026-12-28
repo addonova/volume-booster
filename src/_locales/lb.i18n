@@ -10,9 +10,6 @@ Et gi keng Tabs mat Audio elo
 @volume
 Vuesso
 
-@short_description
-Boost de Volume bis zu 600% a kontrolléiert den Toun op all Tab - dréckt Alt + Shift + V fir opzemaachen.
-
 @mid
 Stëmm
 
@@ -25,3 +22,30 @@ Boost de Volume bis zu 600% a kontrolléiert den Toun op all Tab
 @notice
 Héich Volumen kann Är Spriecher oder héieren schueden. 
 Benotzt w.e.g. virsiichteg.
+
+@tip_dismiss
+Dismiss tip
+
+@tip_shortcut_title
+Tip: keyboard shortcut
+
+@tip_shortcut_message
+<strong>Ctrl+Shift+6</strong> is a shortcut to open Volume Booster.
+
+@tip_keys_title
+Tip: use keys 0 - 6
+
+@tip_keys_message
+Right after opening Volume Booster, press keys <strong>0</strong> to <strong>6</strong> to set volume from 0% to 600%.
+
+@tip_arrows_title
+Tip: adjust with arrow keys
+
+@tip_arrows_message
+Use <strong>Up/Down</strong> or <strong>Left/Right</strong> arrow keys to adjust the current level.
+
+@tip_rate_title
+Enjoying Volume Booster?
+
+@tip_rate_message
+If you like Volume Booster, please <a href="__REVIEW_LINK__" target="_blank" rel="noopener noreferrer">rate it</a> to support the project.
