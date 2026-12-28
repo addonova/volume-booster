@@ -28,7 +28,7 @@ export default defineConfig({
   browserApi: 'bundle',
   manifest: {
     name: '__MSG_app_name__',
-    version: '1.2.8',
+    version: '1.2.9',
     description: '__MSG_app_description__',
     default_locale: 'en',
     short_name: 'volume',

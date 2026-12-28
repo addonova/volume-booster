@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to Volume Booster are documented in this file.
+
+## [1.2.9] - 2026-12-28
+
+### Added
+
+- 10-band equalizer (31 Hz – 16 kHz) with smooth filter gain transitions and per-tab EQ state.
+- Presets/Bands tabs in the EQ modal, an interactive SVG EQ curve, a Flatten button, and double-click-to-reset on individual band sliders.
+- Localized strings for the new EQ modal controls across all supported locales.
+
+### Changed
+
+- Replaced the 3-band bass/mid/treble audio graph with a 10-band biquad filter chain while keeping bass, mid, and treble quick controls mapped to bands.
+- Updated the default popup window height to 650px.
+- Enabled minified builds and switched the `dev` script to Chrome.
+
+### Fixed
+
+- Tab-scoped pending EQ values so applying EQ before an audio stream is created does not leak between tabs.
+- Removed the Firefox install link from the README to match supported browser targets.
