@@ -26,7 +26,6 @@ export default defineConfig({
     },
   },
   browserApi: 'bundle',
-  minify: false,
   manifest: {
     name: '__MSG_app_name__',
     version: '1.2.8',
