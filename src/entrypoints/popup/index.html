@@ -144,7 +144,12 @@
         <span class="eq-modal__title" id="eq-modal-title" data-message="eq_presets_label"></span>
         <button type="button" class="eq-modal__close" id="eq-preset-close" aria-label="Close" data-message-aria-label="close">&times;</button>
       </div>
-      <div class="eq-modal__body" id="eq-preset-grid"></div>
+      <div class="eq-modal__tabs" role="tablist">
+        <button type="button" class="eq-modal__tab is-active" id="eq-tab-presets" role="tab" aria-selected="true" aria-controls="eq-preset-grid" data-message="eq_tab_presets"></button>
+        <button type="button" class="eq-modal__tab" id="eq-tab-bands" role="tab" aria-selected="false" aria-controls="eq-bands-panel" data-message="eq_tab_bands"></button>
+      </div>
+      <div class="eq-modal__body" id="eq-preset-grid" role="tabpanel" aria-labelledby="eq-tab-presets"></div>
+      <div class="eq-bands" id="eq-bands-panel" role="tabpanel" aria-labelledby="eq-tab-bands" hidden></div>
     </div>
   </div>
 

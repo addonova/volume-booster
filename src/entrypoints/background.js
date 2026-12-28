@@ -291,7 +291,7 @@ function boost(data) {
 }
 
 function applyEq(data) {
-  if (!data || !data.preset) return;
+  if (!data || !Array.isArray(data.values) || data.values.length !== 10) return;
   withOffscreen(LINKS.options, () => {
     if (streams.has(data.tabId)) {
       sendToPage('eq', { ...data, streamId: streams.get(data.tabId) });

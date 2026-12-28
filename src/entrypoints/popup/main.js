@@ -32,23 +32,27 @@ const SETTINGS = [
   { name: 'treble', min: -12, max: 12, default: 0, unit: 'dB', icon: runtime.getURL('icons/hi-hat.svg') },
 ];
 
+const EQ_BANDS_HZ = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+const EQ_BAND_LABELS = ['31', '62', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'];
+const MODE_BAND_INDEX = { bass: 1, mid: 5, treble: 8 };
+
 const EQ_PRESETS = [
-  { id: 'flat', group: 'general', bass: 0, mid: 0, treble: 0 },
-  { id: 'rock', group: 'music', bass: 5, mid: -2, treble: 4 },
-  { id: 'pop', group: 'music', bass: 3, mid: 2, treble: 3 },
-  { id: 'jazz', group: 'music', bass: 3, mid: 1, treble: 4 },
-  { id: 'classical', group: 'music', bass: 2, mid: 0, treble: 4 },
-  { id: 'hiphop', group: 'bass', bass: 8, mid: -2, treble: 2 },
-  { id: 'edm', group: 'bass', bass: 9, mid: -1, treble: 6 },
-  { id: 'bassboost', group: 'bass', bass: 10, mid: 0, treble: 0 },
-  { id: 'trebleboost', group: 'bass', bass: 0, mid: 0, treble: 10 },
-  { id: 'vocal', group: 'media', bass: -3, mid: 6, treble: 2 },
-  { id: 'podcast', group: 'media', bass: -4, mid: 7, treble: 1 },
-  { id: 'movie', group: 'media', bass: 6, mid: -2, treble: 5 },
-  { id: 'gaming', group: 'media', bass: 5, mid: 3, treble: 5 },
-  { id: 'acoustic', group: 'music', bass: 3, mid: 3, treble: 5 },
-  { id: 'metal', group: 'music', bass: 6, mid: -3, treble: 7 },
-  { id: 'dance', group: 'music', bass: 8, mid: -1, treble: 6 },
+  { id: 'flat', group: 'general', values: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+  { id: 'rock', group: 'music', values: [4, 5, 3, 0, -2, -2, 0, 2, 3, 2] },
+  { id: 'pop', group: 'music', values: [1, 2, 3, 1, -1, 0, 2, 3, 2, 1] },
+  { id: 'jazz', group: 'music', values: [3, 4, 3, 1, -1, -1, -1, -2, -3, -4] },
+  { id: 'classical', group: 'music', values: [2, 2, 1, 0, 0, 0, -1, 1, 2, 2] },
+  { id: 'acoustic', group: 'music', values: [2, 3, 2, 0, -2, 0, 2, 3, 3, 2] },
+  { id: 'metal', group: 'music', values: [4, 5, 3, -3, -5, -4, 1, 4, 5, 4] },
+  { id: 'hiphop', group: 'bass', values: [5, 6, 3, -2, -1, 1, 2, 2, 1, 0] },
+  { id: 'edm', group: 'bass', values: [5, 5, 2, -2, -3, -1, 1, 2, 3, 3] },
+  { id: 'dance', group: 'bass', values: [4, 5, 2, -1, -2, 0, 1, 2, 3, 3] },
+  { id: 'bassboost', group: 'bass', values: [9, 9, 6, 2, 0, -2, -2, -1, -1, -1] },
+  { id: 'trebleboost', group: 'bass', values: [-2, -2, -2, -1, -1, 2, 4, 5, 6, 6] },
+  { id: 'vocal', group: 'media', values: [-4, -5, -3, -4, -2, 3, 5, 5, 3, 1] },
+  { id: 'podcast', group: 'media', values: [-6, -6, -3, -4, -1, 3, 5, 4, 2, -2] },
+  { id: 'movie', group: 'media', values: [4, 4, 1, -2, -1, 2, 3, 3, 2, 1] },
+  { id: 'gaming', group: 'media', values: [2, 2, 0, -2, -2, 2, 4, 5, 3, 1] },
 ];
 const EQ_GROUPS = ['general', 'music', 'bass', 'media'];
 const EQ_PRESET_MAP = Object.fromEntries(EQ_PRESETS.map((preset) => [preset.id, preset]));
@@ -211,16 +215,27 @@ function updateSliderFill(value) {
   slider.style.setProperty('--fill', `${Math.max(0, Math.min(100, fill))}%`);
 }
 
-async function updateStoredEqValue(type, value) {
-  if (!['bass', 'mid', 'treble'].includes(type)) return;
-  const current = (await getStorage('eqValues')) || { ...EQ_PRESET_MAP.flat };
-  await setStorage('eqValues', { ...current, [type]: value });
-}
-
-function setQuery(data) {
+async function setQuery(data) {
   if (!data || !data.type || data.val === undefined) return;
-  if (['bass', 'mid', 'treble'].includes(data.type)) void updateStoredEqValue(data.type, data.val);
-  const value = Number.isInteger(data.val) ? data.val : 0;
+  if (data.tabId != null) {
+    const targetTabId = await getTargetTabId();
+    if (Number(data.tabId) !== Number(targetTabId)) return;
+  }
+  if (data.type === 'eq') {
+    if (Array.isArray(data.val) && data.val.length === EQ_BANDS_HZ.length) {
+      currentEqBands = normalizeEqBands(data.val);
+      syncEqBandsPanel();
+    }
+    return;
+  }
+  if (Object.prototype.hasOwnProperty.call(MODE_BAND_INDEX, data.type)) {
+    currentEqBands[MODE_BAND_INDEX[data.type]] = clampEqBand(data.val);
+    syncBandColumnUI(MODE_BAND_INDEX[data.type]);
+  }
+  const boosterMode = await getStorage('boosterMode');
+  const activeMode = SETTINGS[boosterMode != undefined ? boosterMode : 0] || SETTINGS[0];
+  if (activeMode.name !== data.type) return;
+  const value = Math.round(Number(data.val) || 0);
   const slider = $('.volume-slider');
   const current = $('.volume-current-value');
   if (slider) slider.value = value;
@@ -469,21 +484,39 @@ async function initTip() {
   }, { once: true });
 }
 
-async function getStoredEqPreset() {
-  const stored = (await getStorage('eqValues')) || {};
-  return {
-    bass: clampEqValue(stored.bass),
-    mid: clampEqValue(stored.mid),
-    treble: clampEqValue(stored.treble),
-  };
+function clampEqBand(value) {
+  const num = Number(value);
+  return Number.isFinite(num) ? Math.max(-12, Math.min(12, Math.round(num))) : 0;
 }
 
-function clampEqValue(value) {
-  const num = Number(value);
-  return Number.isFinite(num) ? Math.max(-12, Math.min(12, num)) : 0;
+function normalizeEqBands(values) {
+  const source = Array.isArray(values) ? values : [];
+  return EQ_BANDS_HZ.map((_, index) => clampEqBand(source[index]));
+}
+
+async function getStoredEqBands() {
+  const stored = await getStorage('eqBands');
+  if (Array.isArray(stored) && stored.length === EQ_BANDS_HZ.length) {
+    return normalizeEqBands(stored);
+  }
+  const legacy = await getStorage('eqValues');
+  if (legacy && typeof legacy === 'object') {
+    const migrated = EQ_BANDS_HZ.map(() => 0);
+    migrated[MODE_BAND_INDEX.bass] = clampEqBand(legacy.bass);
+    migrated[MODE_BAND_INDEX.mid] = clampEqBand(legacy.mid);
+    migrated[MODE_BAND_INDEX.treble] = clampEqBand(legacy.treble);
+    return migrated;
+  }
+  return EQ_BANDS_HZ.map(() => 0);
+}
+
+function formatBandDb(value) {
+  return value > 0 ? `+${value}` : String(value);
 }
 
 let currentPresetId = 'custom';
+let currentEqBands = EQ_BANDS_HZ.map(() => 0);
+let eqSendSeq = 0;
 
 const PRESET_ICONS = {
   custom: '<line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2.5"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2.5"/>',
@@ -517,6 +550,20 @@ function getPresetLabel(id) {
     : (i18n.getMessage('eq_custom') || 'Custom');
 }
 
+function syncBandColumnUI(index) {
+  const column = document.querySelector(`.eq-band[data-band-index="${index}"]`);
+  if (!column) return;
+  const slider = column.querySelector('.eq-band__slider');
+  const valueText = column.querySelector('.eq-band__value');
+  const value = currentEqBands[index];
+  if (slider && Number(slider.value) !== value) slider.value = String(value);
+  if (valueText) valueText.textContent = formatBandDb(value);
+}
+
+function syncEqBandsPanel() {
+  for (let i = 0; i < EQ_BANDS_HZ.length; i++) syncBandColumnUI(i);
+}
+
 function updatePresetUI() {
   const btn = $('#eq-preset-btn');
   if (btn) btn.classList.toggle('is-active', currentPresetId !== 'custom');
@@ -530,25 +577,51 @@ function updatePresetUI() {
 function setCurrentPreset(id) {
   currentPresetId = EQ_PRESET_MAP[id] ? id : 'custom';
   updatePresetUI();
+  syncEqBandsPanel();
+}
+
+function persistEqState() {
+  setStorage('eqPreset', currentPresetId).catch(() => {});
+  setStorage('eqBands', [...currentEqBands]).catch(() => {});
+}
+
+async function sendCurrentEqBands() {
+  const seq = ++eqSendSeq;
+  const values = [...currentEqBands];
+  const tabId = await getTargetTabId();
+  if (seq !== eqSendSeq) return;
+  sendToBackground('eq', { values, tabId });
 }
 
 async function applyEqPreset(id) {
   const preset = EQ_PRESET_MAP[id];
   currentPresetId = preset ? id : 'custom';
+  currentEqBands = preset ? [...preset.values] : normalizeEqBands(currentEqBands);
   updatePresetUI();
-  await setStorage('eqPreset', currentPresetId);
-  const values = preset
-    ? { bass: preset.bass, mid: preset.mid, treble: preset.treble }
-    : await getStoredEqPreset();
-  await setStorage('eqValues', values);
-  sendToBackground('eq', { preset: values, tabId: await getTargetTabId() });
+  syncEqBandsPanel();
+  persistEqState();
+  await sendCurrentEqBands();
+}
+
+function handleBandInput(index, rawValue) {
+  if (!Number.isInteger(index) || index < 0 || index >= EQ_BANDS_HZ.length) return;
+  currentEqBands[index] = clampEqBand(rawValue);
+  currentPresetId = 'custom';
+  updatePresetUI();
+  const column = document.querySelector(`.eq-band[data-band-index="${index}"]`);
+  const valueText = column?.querySelector('.eq-band__value');
+  if (valueText) valueText.textContent = formatBandDb(currentEqBands[index]);
+  persistEqState();
+  void sendCurrentEqBands();
 }
 
 async function markCustomPreset() {
   if (currentPresetId !== 'custom') {
     currentPresetId = 'custom';
     updatePresetUI();
-    await setStorage('eqPreset', 'custom');
+    persistEqState();
+  } else {
+    setStorage('eqBands', [...currentEqBands]).catch(() => {});
   }
 }
 
@@ -572,6 +645,54 @@ function createPresetTile(id) {
   return tile;
 }
 
+function createBandColumn(index) {
+  const column = document.createElement('div');
+  column.className = 'eq-band';
+  column.dataset.bandIndex = String(index);
+
+  const valueText = document.createElement('span');
+  valueText.className = 'eq-band__value';
+  valueText.textContent = formatBandDb(currentEqBands[index]);
+
+  const slider = document.createElement('input');
+  slider.type = 'range';
+  slider.className = 'eq-band__slider';
+  slider.min = '-12';
+  slider.max = '12';
+  slider.step = '1';
+  slider.value = String(currentEqBands[index]);
+  slider.title = `${EQ_BANDS_HZ[index]} Hz`;
+  slider.setAttribute('aria-label', `${EQ_BANDS_HZ[index]} Hz`);
+  slider.addEventListener('input', (event) => handleBandInput(index, Number(event.currentTarget.value)));
+
+  const freqLabel = document.createElement('span');
+  freqLabel.className = 'eq-band__freq';
+  freqLabel.textContent = EQ_BAND_LABELS[index];
+
+  column.append(valueText, slider, freqLabel);
+  return column;
+}
+
+function setModalTab(tab) {
+  const isBands = tab === 'bands';
+  const presetsTabBtn = $('#eq-tab-presets');
+  const bandsTabBtn = $('#eq-tab-bands');
+  const presetGrid = $('#eq-preset-grid');
+  const bandsPanel = $('#eq-bands-panel');
+  if (!presetsTabBtn || !bandsTabBtn || !presetGrid || !bandsPanel) return;
+
+  presetsTabBtn.classList.toggle('is-active', !isBands);
+  presetsTabBtn.setAttribute('aria-selected', String(!isBands));
+  bandsTabBtn.classList.toggle('is-active', isBands);
+  bandsTabBtn.setAttribute('aria-selected', String(isBands));
+  presetGrid.hidden = isBands;
+  bandsPanel.hidden = !isBands;
+  if (isBands) {
+    syncEqBandsPanel();
+    sendQuery('eq');
+  }
+}
+
 function isPresetModalOpen() {
   const modal = $('#eq-preset-modal');
   return Boolean(modal && !modal.hidden);
@@ -582,10 +703,12 @@ function openPresetModal() {
   const btn = $('#eq-preset-btn');
   if (!modal || !btn) return;
   updatePresetUI();
+  syncEqBandsPanel();
   modal.hidden = false;
   btn.setAttribute('aria-expanded', 'true');
-  const selected = modal.querySelector('.eq-preset-tile.is-selected');
-  (selected || modal.querySelector('.eq-modal__close'))?.focus();
+  const focusTarget = modal.querySelector('#eq-preset-grid:not([hidden]) .eq-preset-tile.is-selected')
+    || modal.querySelector('.eq-modal__tab.is-active');
+  focusTarget?.focus();
 }
 
 function closePresetModal(restoreFocus) {
@@ -599,14 +722,25 @@ function closePresetModal(restoreFocus) {
 function initPresetModal() {
   const modal = $('#eq-preset-modal');
   const grid = $('#eq-preset-grid');
+  const bandsPanel = $('#eq-bands-panel');
   const btn = $('#eq-preset-btn');
   const closeBtn = $('#eq-preset-close');
-  if (!modal || !grid || !btn || !closeBtn) return;
+  const presetsTabBtn = $('#eq-tab-presets');
+  const bandsTabBtn = $('#eq-tab-bands');
+  if (!modal || !grid || !bandsPanel || !btn || !closeBtn || !presetsTabBtn || !bandsTabBtn) return;
 
   grid.innerHTML = '';
   grid.appendChild(createPresetTile('custom'));
   EQ_PRESETS.forEach((preset) => grid.appendChild(createPresetTile(preset.id)));
+
+  bandsPanel.innerHTML = '';
+  EQ_BANDS_HZ.forEach((_, index) => bandsPanel.appendChild(createBandColumn(index)));
+
   updatePresetUI();
+  syncEqBandsPanel();
+
+  presetsTabBtn.addEventListener('click', () => setModalTab('presets'));
+  bandsTabBtn.addEventListener('click', () => setModalTab('bands'));
 
   btn.addEventListener('click', () => {
     if (isPresetModalOpen()) closePresetModal(true);
@@ -629,7 +763,8 @@ function initPresetModal() {
 
   modal.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab') return;
-    const focusables = Array.from(modal.querySelectorAll('button'));
+    const focusables = Array.from(modal.querySelectorAll('button, input[type="range"]'))
+      .filter((element) => element.getClientRects().length > 0);
     if (!focusables.length) return;
     const first = focusables[0];
     const last = focusables[focusables.length - 1];
@@ -765,6 +900,13 @@ function initReset() {
     const current = $('.volume-current-value');
     if (current) current.innerText = mode.default;
     updateSliderFill(mode.default);
+    if (mode.name !== 'volume') {
+      currentEqBands = EQ_BANDS_HZ.map(() => 0);
+      currentPresetId = 'flat';
+      persistEqState();
+      updatePresetUI();
+      syncEqBandsPanel();
+    }
     sendToBackground('reset');
     const img = $('.resetbtn img');
     if (img) img.style.transform = img.style.transform === '' ? 'rotate(720deg) translateZ(0)' : '';
@@ -783,7 +925,11 @@ async function applyCurrentModeValue(value) {
   if (current) current.innerText = clamped;
   updateSliderFill(clamped);
   if (mode.name !== 'volume') {
-    await updateStoredEqValue(mode.name, clamped);
+    const bandIndex = MODE_BAND_INDEX[mode.name];
+    currentEqBands[bandIndex] = clampEqBand(clamped);
+    currentPresetId = 'custom';
+    updatePresetUI();
+    syncBandColumnUI(bandIndex);
     await markCustomPreset();
   }
   sendToBackground('boost', {
@@ -882,6 +1028,7 @@ async function load() {
   initCopyright();
   initTranslate();
   initDataIcons();
+  currentEqBands = await getStoredEqBands();
   initPresetModal();
   setCurrentPreset(await getStorage('eqPreset'));
   await initTip();

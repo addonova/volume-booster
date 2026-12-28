@@ -79,6 +79,12 @@ Tip: EQ presets
 @tip_eq_presets_message
 Press __EQ_ICON__ next to the slider to open <strong>Preset</strong> options and choose from 16 EQ presets.
 
+@eq_tab_presets
+Presets
+
+@eq_tab_bands
+Bands
+
 @eq_presets_label
 Preset
 @eq_custom

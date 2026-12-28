@@ -4,7 +4,9 @@ const handlers = new Map();
 const audioStates = new Map();
 const MIN_GAIN_DB = -12;
 const MAX_GAIN_DB = 12;
-let pendingEq = null;
+const EQ_BANDS_HZ = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+const MODE_BAND_INDEX = { bass: 1, mid: 5, treble: 8 };
+const pendingEqByTab = new Map();
 
 function stateKey(tabId) {
   return String(tabId);
@@ -16,13 +18,9 @@ function clampGainDb(value) {
   return Math.max(MIN_GAIN_DB, Math.min(MAX_GAIN_DB, num));
 }
 
-function normalizeEq(eq) {
-  if (!eq || typeof eq !== 'object') return null;
-  return {
-    bass: clampGainDb(eq.bass),
-    mid: clampGainDb(eq.mid),
-    treble: clampGainDb(eq.treble),
-  };
+function normalizeEq(values) {
+  if (!Array.isArray(values) || values.length !== EQ_BANDS_HZ.length) return null;
+  return values.map((value) => Math.round(clampGainDb(value)));
 }
 
 function sendToBackground(method, data) {
@@ -49,9 +47,13 @@ function receiveFromBackground(method, callback) {
 }
 
 function applyEqValues(state, eq) {
-  state.bassNode.gain.value = eq.bass;
-  state.midNode.gain.value = eq.mid;
-  state.trebleNode.gain.value = eq.treble;
+  const bands = normalizeEq(eq);
+  if (!bands) return;
+  const now = state.audioContext.currentTime;
+  bands.forEach((value, index) => {
+    state.filters[index].gain.setTargetAtTime(value, now, 0.02);
+  });
+  state.eq = bands;
 }
 
 async function createContext(data) {
@@ -72,21 +74,14 @@ async function createContext(data) {
     const audioCtx = new window.AudioContext();
     const source = audioCtx.createMediaStreamSource(stream);
 
-    const bass = audioCtx.createBiquadFilter();
-    bass.type = 'lowshelf';
-    bass.frequency.value = 200;
-    bass.gain.value = 0;
-
-    const mid = audioCtx.createBiquadFilter();
-    mid.type = 'peaking';
-    mid.frequency.value = 1000;
-    mid.Q.value = 1;
-    mid.gain.value = 0;
-
-    const treble = audioCtx.createBiquadFilter();
-    treble.type = 'highshelf';
-    treble.frequency.value = 3000;
-    treble.gain.value = 0;
+    const filters = EQ_BANDS_HZ.map((freq, index) => {
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = index === 0 ? 'lowshelf' : index === EQ_BANDS_HZ.length - 1 ? 'highshelf' : 'peaking';
+      filter.frequency.value = freq;
+      if (filter.type === 'peaking') filter.Q.value = 1.4;
+      filter.gain.value = 0;
+      return filter;
+    });
 
     const gain = audioCtx.createGain();
     gain.gain.value = 1.0;
@@ -98,24 +93,25 @@ async function createContext(data) {
     compressor.attack.value = 0.003;
     compressor.release.value = 0.25;
 
-    source.connect(bass);
-    bass.connect(mid);
-    mid.connect(treble);
-    treble.connect(gain);
+    source.connect(filters[0]);
+    for (let i = 0; i < filters.length - 1; i++) {
+      filters[i].connect(filters[i + 1]);
+    }
+    filters[filters.length - 1].connect(gain);
     gain.connect(compressor);
     compressor.connect(audioCtx.destination);
 
+    const initialEq = pendingEqByTab.get(key) || EQ_BANDS_HZ.map(() => 0);
     const state = {
       stream,
       audioContext: audioCtx,
       gainNode: gain,
-      bassNode: bass,
-      midNode: mid,
-      trebleNode: treble,
+      filters,
+      eq: [...initialEq],
       compressorNode: compressor,
     };
     audioStates.set(key, state);
-    if (pendingEq) applyEqValues(state, pendingEq);
+    applyEqValues(state, initialEq);
     return state;
   } catch (error) {
     console.error('Error capturing tab:', error);
@@ -142,11 +138,16 @@ function getQueryValue(tabId, type) {
       return Math.round(100 * Number(val));
     }
     case 'bass':
-      return state ? state.bassNode.gain.value : 0;
     case 'mid':
-      return state ? state.midNode.gain.value : 0;
-    case 'treble':
-      return state ? state.trebleNode.gain.value : 0;
+    case 'treble': {
+      const idx = MODE_BAND_INDEX[type];
+      if (state) return state.eq[idx];
+      const pending = pendingEqByTab.get(stateKey(tabId));
+      return pending ? pending[idx] : 0;
+    }
+    case 'eq':
+      if (state) return [...state.eq];
+      return pendingEqByTab.get(stateKey(tabId)) || EQ_BANDS_HZ.map(() => 0);
     default:
       return false;
   }
@@ -156,6 +157,7 @@ function handleQuery(data) {
   if (!data || data.type === undefined || data.tabId === undefined) return;
   sendToBackground('query', {
     type: data.type,
+    tabId: data.tabId,
     val: getQueryValue(data.tabId, data.type),
   });
 }
@@ -175,27 +177,24 @@ async function handleBoost(data) {
     if (!state) return;
   }
   sendToBackground('badge', data);
-  switch (data.type) {
-    case 'volume':
-      state.gainNode.gain.value = Number(data.value) / 100;
-      break;
-    case 'bass':
-      state.bassNode.gain.value = clampGainDb(data.value);
-      break;
-    case 'mid':
-      state.midNode.gain.value = clampGainDb(data.value);
-      break;
-    case 'treble':
-      state.trebleNode.gain.value = clampGainDb(data.value);
-      break;
+  if (data.type === 'volume') {
+    state.gainNode.gain.value = Number(data.value) / 100;
+    return;
+  }
+  if (Object.prototype.hasOwnProperty.call(MODE_BAND_INDEX, data.type)) {
+    const idx = MODE_BAND_INDEX[data.type];
+    const value = Math.round(clampGainDb(data.value));
+    state.filters[idx].gain.setTargetAtTime(value, state.audioContext.currentTime, 0.02);
+    state.eq[idx] = value;
+    pendingEqByTab.set(stateKey(data.tabId), [...state.eq]);
   }
 }
 
 async function handleEq(data) {
   if (!data || data.tabId === undefined) return;
-  const eq = normalizeEq(data.preset || data.eq);
+  const eq = normalizeEq(data.values);
   if (!eq) return;
-  pendingEq = eq;
+  pendingEqByTab.set(stateKey(data.tabId), eq);
   let state = audioStates.get(stateKey(data.tabId));
   if (!state) {
     if (!data.streamId) return;
