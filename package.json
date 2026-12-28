@@ -5,7 +5,7 @@
   "description": "Unleash the power of sound on your browser!",
   "type": "module",
   "scripts": {
-    "dev": "addonova dev --browser chrome",
+    "dev": "addonova dev --browser firefox",
     "clean": "addonova clean",
     "prebuild": "addonova clean",
     "build": "addonova build",
