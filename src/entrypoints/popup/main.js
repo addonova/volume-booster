@@ -32,12 +32,39 @@ const SETTINGS = [
   { name: 'treble', min: -12, max: 12, default: 0, unit: 'dB', icon: runtime.getURL('icons/hi-hat.svg') },
 ];
 
+const EQ_PRESETS = [
+  { id: 'flat', group: 'general', bass: 0, mid: 0, treble: 0 },
+  { id: 'rock', group: 'music', bass: 5, mid: -2, treble: 4 },
+  { id: 'pop', group: 'music', bass: 3, mid: 2, treble: 3 },
+  { id: 'jazz', group: 'music', bass: 3, mid: 1, treble: 4 },
+  { id: 'classical', group: 'music', bass: 2, mid: 0, treble: 4 },
+  { id: 'hiphop', group: 'bass', bass: 8, mid: -2, treble: 2 },
+  { id: 'edm', group: 'bass', bass: 9, mid: -1, treble: 6 },
+  { id: 'bassboost', group: 'bass', bass: 10, mid: 0, treble: 0 },
+  { id: 'trebleboost', group: 'bass', bass: 0, mid: 0, treble: 10 },
+  { id: 'vocal', group: 'media', bass: -3, mid: 6, treble: 2 },
+  { id: 'podcast', group: 'media', bass: -4, mid: 7, treble: 1 },
+  { id: 'movie', group: 'media', bass: 6, mid: -2, treble: 5 },
+  { id: 'gaming', group: 'media', bass: 5, mid: 3, treble: 5 },
+  { id: 'acoustic', group: 'music', bass: 3, mid: 3, treble: 5 },
+  { id: 'metal', group: 'music', bass: 6, mid: -3, treble: 7 },
+  { id: 'dance', group: 'music', bass: 8, mid: -1, treble: 6 },
+];
+const EQ_GROUPS = ['general', 'music', 'bass', 'media'];
+const EQ_PRESET_MAP = Object.fromEntries(EQ_PRESETS.map((preset) => [preset.id, preset]));
+
 const POPUP_ID = new URLSearchParams(window.location.search).get('tabId');
 const DISMISSED_TIPS_KEY = 'dismissedTips';
 const LEGACY_TIP_IDS = {
   'shortcut-alt-shift-v': 'cvifms5exdmqy2g3ar4kzhmxi4zepvvq',
 };
 const TIPS = [
+  {
+    id: 'e4p9z2q8w7r3t6y1u5i0o9p8a7s6d4f3',
+    priority: 800,
+    titleKey: 'tip_eq_presets_title',
+    messageKey: 'tip_eq_presets_message',
+  },
   {
     id: 'cvifms5exdmqy2g3ar4kzhmxi4zepvvq',
     priority: 750,
@@ -184,8 +211,15 @@ function updateSliderFill(value) {
   slider.style.setProperty('--fill', `${Math.max(0, Math.min(100, fill))}%`);
 }
 
+async function updateStoredEqValue(type, value) {
+  if (!['bass', 'mid', 'treble'].includes(type)) return;
+  const current = (await getStorage('eqValues')) || { ...EQ_PRESET_MAP.flat };
+  await setStorage('eqValues', { ...current, [type]: value });
+}
+
 function setQuery(data) {
-  if (!data || !data.type || !data.val) return;
+  if (!data || !data.type || data.val === undefined) return;
+  if (['bass', 'mid', 'treble'].includes(data.type)) void updateStoredEqValue(data.type, data.val);
   const value = Number.isInteger(data.val) ? data.val : 0;
   const slider = $('.volume-slider');
   const current = $('.volume-current-value');
@@ -360,15 +394,17 @@ const TIP_ICON_TOKENS = {
   __POPUP_ICON__: { icons: ['popup.svg'], label: 'popup button' },
   __RESET_ICON__: { icons: ['reset.svg'], label: 'reset button' },
   __SPEAKER_ICON__: { icons: ['speaker.svg'], label: 'speaker icon' },
+  __EQ_ICON__: { icons: ['eq.svg'], label: 'EQ presets button', chipClass: 'notification__chip--eq' },
 };
 
 function getTipMessage(key) {
   const message = i18n.getMessage(key);
   if (!message) return '';
   let result = message.replace(/__REVIEW_LINK__/g, LINKS.review || '#');
-  for (const [token, { icons, label }] of Object.entries(TIP_ICON_TOKENS)) {
+  for (const [token, { icons, label, chipClass }] of Object.entries(TIP_ICON_TOKENS)) {
+    const chipClasses = chipClass ? `notification__chip ${chipClass}` : 'notification__chip';
     const markup = icons
-      .map((icon) => `<span class="notification__chip" role="img" aria-label="${label}"><img src="${asset('icons/' + icon)}" alt=""></span>`)
+      .map((icon) => `<span class="${chipClasses}" role="img" aria-label="${label}"><img src="${asset('icons/' + icon)}" alt=""></span>`)
       .join('');
     result = result.split(token).join(markup);
   }
@@ -433,17 +469,199 @@ async function initTip() {
   }, { once: true });
 }
 
-function setMode(mode) {
+async function getStoredEqPreset() {
+  const stored = (await getStorage('eqValues')) || {};
+  return {
+    bass: clampEqValue(stored.bass),
+    mid: clampEqValue(stored.mid),
+    treble: clampEqValue(stored.treble),
+  };
+}
+
+function clampEqValue(value) {
+  const num = Number(value);
+  return Number.isFinite(num) ? Math.max(-12, Math.min(12, num)) : 0;
+}
+
+let currentPresetId = 'custom';
+
+const PRESET_ICONS = {
+  custom: '<line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2.5"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2.5"/>',
+  flat: '<path d="M3 12h18"/><path d="M7 8V6M12 8V6M17 8V6" opacity="0.45"/>',
+  rock: '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/>',
+  pop: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3z"/>',
+  jazz: '<path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  classical: '<path d="M12 3c-3 4-4 8-4 11a4 4 0 0 0 8 0c0-3-1-7-4-11z"/><path d="M12 3v18"/>',
+  hiphop: '<rect x="3" y="8" width="18" height="11" rx="2"/><path d="M7 8V5h10v3"/><circle cx="8" cy="13.5" r="2"/><circle cx="16" cy="13.5" r="2"/>',
+  edm: '<path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/>',
+  bassboost: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8c1.5 2 1.5 6 0 8M19 6c2.5 3 2.5 9 0 12"/>',
+  trebleboost: '<path d="m5 16 7-7 7 7"/><path d="m5 10 7-7 7 7"/>',
+  vocal: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  podcast: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',
+  movie: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+  gaming: '<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M8 10v4M6 12h4"/><circle cx="15.5" cy="11" r="0.9" fill="currentColor"/><circle cx="17.5" cy="13" r="0.9" fill="currentColor"/>',
+  acoustic: '<circle cx="8" cy="16" r="4.5"/><circle cx="8" cy="16" r="1.5"/><path d="m11.5 12.5 8-8M17 4l3 3"/>',
+  metal: '<path d="M12 3c4.5 0 8 2.5 8 6 0 4-5 12-8 12S4 13 4 9c0-3.5 3.5-6 8-6z"/>',
+  dance: '<circle cx="12" cy="13" r="7"/><path d="M12 3v3M5 13h14M8 7.5c2 1.5 6 1.5 8 0M8 18.5c2-1.5 6-1.5 8 0"/>',
+};
+
+function presetIconSvg(id) {
+  const body = PRESET_ICONS[id] || PRESET_ICONS.custom;
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+}
+
+function getPresetLabel(id) {
+  const preset = EQ_PRESET_MAP[id];
+  return preset
+    ? (i18n.getMessage('eq_' + preset.id) || preset.id)
+    : (i18n.getMessage('eq_custom') || 'Custom');
+}
+
+function updatePresetUI() {
+  const btn = $('#eq-preset-btn');
+  if (btn) btn.classList.toggle('is-active', currentPresetId !== 'custom');
+  document.querySelectorAll('.eq-preset-tile').forEach((tile) => {
+    const selected = tile.dataset.presetId === currentPresetId;
+    tile.classList.toggle('is-selected', selected);
+    tile.setAttribute('aria-pressed', String(selected));
+  });
+}
+
+function setCurrentPreset(id) {
+  currentPresetId = EQ_PRESET_MAP[id] ? id : 'custom';
+  updatePresetUI();
+}
+
+async function applyEqPreset(id) {
+  const preset = EQ_PRESET_MAP[id];
+  currentPresetId = preset ? id : 'custom';
+  updatePresetUI();
+  await setStorage('eqPreset', currentPresetId);
+  const values = preset
+    ? { bass: preset.bass, mid: preset.mid, treble: preset.treble }
+    : await getStoredEqPreset();
+  await setStorage('eqValues', values);
+  sendToBackground('eq', { preset: values, tabId: await getTargetTabId() });
+}
+
+async function markCustomPreset() {
+  if (currentPresetId !== 'custom') {
+    currentPresetId = 'custom';
+    updatePresetUI();
+    await setStorage('eqPreset', 'custom');
+  }
+}
+
+function createPresetTile(id) {
+  const tile = document.createElement('button');
+  tile.type = 'button';
+  tile.className = 'eq-preset-tile';
+  tile.dataset.presetId = id;
+  tile.setAttribute('aria-pressed', 'false');
+
+  const icon = document.createElement('span');
+  icon.className = 'eq-preset-tile__icon';
+  icon.innerHTML = presetIconSvg(id);
+
+  const name = document.createElement('span');
+  name.className = 'eq-preset-tile__name';
+  name.textContent = getPresetLabel(id);
+  name.title = name.textContent;
+
+  tile.append(icon, name);
+  return tile;
+}
+
+function isPresetModalOpen() {
+  const modal = $('#eq-preset-modal');
+  return Boolean(modal && !modal.hidden);
+}
+
+function openPresetModal() {
+  const modal = $('#eq-preset-modal');
+  const btn = $('#eq-preset-btn');
+  if (!modal || !btn) return;
+  updatePresetUI();
+  modal.hidden = false;
+  btn.setAttribute('aria-expanded', 'true');
+  const selected = modal.querySelector('.eq-preset-tile.is-selected');
+  (selected || modal.querySelector('.eq-modal__close'))?.focus();
+}
+
+function closePresetModal(restoreFocus) {
+  const modal = $('#eq-preset-modal');
+  if (!modal || modal.hidden) return;
+  modal.hidden = true;
+  $('#eq-preset-btn')?.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) $('#eq-preset-btn')?.focus();
+}
+
+function initPresetModal() {
+  const modal = $('#eq-preset-modal');
+  const grid = $('#eq-preset-grid');
+  const btn = $('#eq-preset-btn');
+  const closeBtn = $('#eq-preset-close');
+  if (!modal || !grid || !btn || !closeBtn) return;
+
+  grid.innerHTML = '';
+  grid.appendChild(createPresetTile('custom'));
+  EQ_PRESETS.forEach((preset) => grid.appendChild(createPresetTile(preset.id)));
+  updatePresetUI();
+
+  btn.addEventListener('click', () => {
+    if (isPresetModalOpen()) closePresetModal(true);
+    else openPresetModal();
+  });
+
+  closeBtn.addEventListener('click', () => closePresetModal(true));
+
+  modal.addEventListener('click', (event) => {
+    if (event.target === modal) {
+      closePresetModal(true);
+      return;
+    }
+    const tile = event.target.closest('.eq-preset-tile');
+    if (!tile || !grid.contains(tile)) return;
+    const id = tile.dataset.presetId;
+    closePresetModal(true);
+    void applyEqPreset(id);
+  });
+
+  modal.addEventListener('keydown', (event) => {
+    if (event.key !== 'Tab') return;
+    const focusables = Array.from(modal.querySelectorAll('button'));
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && isPresetModalOpen()) {
+      event.preventDefault();
+      closePresetModal(true);
+    }
+  });
+}
+
+function setMode(mode, initialValue) {
+  const value = initialValue !== undefined && initialValue !== null ? initialValue : mode.default;
   const slider = $('.volume-slider');
   if (slider) {
     slider.setAttribute('min', mode.min);
     slider.setAttribute('max', mode.max);
-    slider.setAttribute('value', mode.default);
-    slider.value = mode.default;
+    slider.setAttribute('value', value);
+    slider.value = value;
   }
   const current = $('.volume-current-value');
-  if (current) current.innerText = mode.default;
-  updateSliderFill(mode.default);
+  if (current) current.innerText = value;
+  updateSliderFill(value);
 
   sendQuery(mode.name);
 
@@ -459,7 +677,7 @@ function setMode(mode) {
   const others = $('#others');
   if (others) others.style.display = mode.name === 'volume' ? 'none' : 'flex';
   if (mode.name === 'volume') {
-    if (speakerAnimation) speakerAnimation.gain(mode.default);
+    if (speakerAnimation) speakerAnimation.gain(value);
   } else {
     const img = $('#others img');
     if (img) img.src = mode.icon;
@@ -564,6 +782,10 @@ async function applyCurrentModeValue(value) {
   const current = $('.volume-current-value');
   if (current) current.innerText = clamped;
   updateSliderFill(clamped);
+  if (mode.name !== 'volume') {
+    await updateStoredEqValue(mode.name, clamped);
+    await markCustomPreset();
+  }
   sendToBackground('boost', {
     type: mode.name,
     value: clamped,
@@ -581,6 +803,7 @@ function initSlider() {
 function initKeyboardTips() {
   document.addEventListener('keydown', async (event) => {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (isPresetModalOpen()) return;
     const target = event.target;
     const tag = target && target.tagName ? target.tagName.toLowerCase() : '';
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || (target && target.isContentEditable)) return;
@@ -655,9 +878,12 @@ async function load() {
   initSize();
   initLinks();
   await initButton();
-  initSecurity();
+  // initSecurity();
   initCopyright();
   initTranslate();
+  initDataIcons();
+  initPresetModal();
+  setCurrentPreset(await getStorage('eqPreset'));
   await initTip();
   await initBooster();
 
@@ -676,7 +902,6 @@ async function load() {
 connectBackground();
 receiveFromBackground('query', setQuery);
 receiveFromBackground('close', closePopup);
-initDataIcons();
 
 if (document.readyState === 'complete') {
   void load();

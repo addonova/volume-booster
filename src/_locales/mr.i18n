@@ -85,3 +85,54 @@ Tip: reset sound
 
 @tip_reset_message
 Press __RESET_ICON__ to restore the default level for the current mode.
+@tip_eq_presets_title
+Tip: EQ presets
+
+@tip_eq_presets_message
+Press __EQ_ICON__ next to the slider to open <strong>Preset</strong> options and choose from 16 EQ presets.
+
+@eq_presets_label
+Preset
+@eq_custom
+Custom
+@eq_flat
+Flat
+@eq_rock
+Rock
+@eq_pop
+Pop
+@eq_jazz
+Jazz
+@eq_classical
+Classical
+@eq_hiphop
+Hip-Hop
+@eq_edm
+EDM
+@eq_bassboost
+Bass Boost
+@eq_trebleboost
+Treble Boost
+@eq_vocal
+Vocal
+@eq_podcast
+Podcast
+@eq_movie
+Movie
+@eq_gaming
+Gaming
+@eq_acoustic
+Acoustic
+@eq_metal
+Metal
+@eq_dance
+Dance
+
+@eq_group_general
+General
+@eq_group_music
+Music
+@eq_group_bass
+Bass & Tone
+@eq_group_media
+Voice & Media

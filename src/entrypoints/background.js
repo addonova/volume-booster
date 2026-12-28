@@ -26,7 +26,7 @@ const LINKS = {
 };
 
 const POPUP_PATH = runtime.getURL('popup.html');
-const DEFAULT_INTERFACE_SIZE = { width: 425, height: 575 };
+const DEFAULT_INTERFACE_SIZE = { width: 425, height: 620 };
 
 const streams = new Map();
 const popupHandlers = new Map();
@@ -283,8 +283,22 @@ function boost(data) {
       sendToPage('boost', { ...data, streamId: streams.get(data.tabId) });
     } else {
       getMediaStreamId(data.tabId, (sid) => {
+        if (sid) streams.set(data.tabId, sid);
         sendToPage('boost', { ...data, streamId: sid });
-        streams.set(data.tabId, sid);
+      });
+    }
+  });
+}
+
+function applyEq(data) {
+  if (!data || !data.preset) return;
+  withOffscreen(LINKS.options, () => {
+    if (streams.has(data.tabId)) {
+      sendToPage('eq', { ...data, streamId: streams.get(data.tabId) });
+    } else {
+      getMediaStreamId(data.tabId, (sid) => {
+        if (sid) streams.set(data.tabId, sid);
+        sendToPage('eq', { ...data, streamId: sid });
       });
     }
   });
@@ -313,8 +327,12 @@ export default defineBackground(() => {
   });
   popupHandlers.set('query', handlePopupQuery);
   popupHandlers.set('boost', boost);
+  popupHandlers.set('eq', applyEq);
   pageHandlers.set('query', handlePageQuery);
   pageHandlers.set('badge', setBadge);
+  pageHandlers.set('capture-failed', (data) => {
+    if (data && data.tabId != null) streams.delete(data.tabId);
+  });
 
   tabs.onRemoved.addListener((tabId) => {
     sendToPopup('close', tabId);

@@ -2,9 +2,27 @@ import { runtime } from '@addonova/browser';
 
 const handlers = new Map();
 const audioStates = new Map();
+const MIN_GAIN_DB = -12;
+const MAX_GAIN_DB = 12;
+let pendingEq = null;
 
 function stateKey(tabId) {
   return String(tabId);
+}
+
+function clampGainDb(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return 0;
+  return Math.max(MIN_GAIN_DB, Math.min(MAX_GAIN_DB, num));
+}
+
+function normalizeEq(eq) {
+  if (!eq || typeof eq !== 'object') return null;
+  return {
+    bass: clampGainDb(eq.bass),
+    mid: clampGainDb(eq.mid),
+    treble: clampGainDb(eq.treble),
+  };
 }
 
 function sendToBackground(method, data) {
@@ -30,10 +48,16 @@ function receiveFromBackground(method, callback) {
   if (method && typeof callback === 'function') handlers.set(method, callback);
 }
 
+function applyEqValues(state, eq) {
+  state.bassNode.gain.value = eq.bass;
+  state.midNode.gain.value = eq.mid;
+  state.trebleNode.gain.value = eq.treble;
+}
+
 async function createContext(data) {
-  if (!data || data.tabId == null || !data.streamId) return;
+  if (!data || data.tabId == null || !data.streamId) return null;
   const key = stateKey(data.tabId);
-  if (audioStates.has(key)) return;
+  if (audioStates.has(key)) return audioStates.get(key);
   audioStates.set(key, null);
   try {
     const stream = await navigator.mediaDevices.getUserMedia({
@@ -81,7 +105,7 @@ async function createContext(data) {
     gain.connect(compressor);
     compressor.connect(audioCtx.destination);
 
-    audioStates.set(key, {
+    const state = {
       stream,
       audioContext: audioCtx,
       gainNode: gain,
@@ -89,10 +113,15 @@ async function createContext(data) {
       midNode: mid,
       trebleNode: treble,
       compressorNode: compressor,
-    });
+    };
+    audioStates.set(key, state);
+    if (pendingEq) applyEqValues(state, pendingEq);
+    return state;
   } catch (error) {
     console.error('Error capturing tab:', error);
     audioStates.delete(key);
+    sendToBackground('capture-failed', { tabId: data.tabId });
+    return null;
   }
 }
 
@@ -140,29 +169,44 @@ async function handleBoost(data) {
   ) {
     return;
   }
-  const state = audioStates.get(stateKey(data.tabId));
+  let state = audioStates.get(stateKey(data.tabId));
   if (!state) {
-    await createContext(data);
-    return;
+    state = await createContext(data);
+    if (!state) return;
   }
   sendToBackground('badge', data);
   switch (data.type) {
     case 'volume':
-      state.gainNode.gain.value = data.value / 100;
+      state.gainNode.gain.value = Number(data.value) / 100;
       break;
     case 'bass':
-      state.bassNode.gain.value = data.value;
+      state.bassNode.gain.value = clampGainDb(data.value);
       break;
     case 'mid':
-      state.midNode.gain.value = data.value;
+      state.midNode.gain.value = clampGainDb(data.value);
       break;
     case 'treble':
-      state.trebleNode.gain.value = data.value;
+      state.trebleNode.gain.value = clampGainDb(data.value);
       break;
   }
+}
+
+async function handleEq(data) {
+  if (!data || data.tabId === undefined) return;
+  const eq = normalizeEq(data.preset || data.eq);
+  if (!eq) return;
+  pendingEq = eq;
+  let state = audioStates.get(stateKey(data.tabId));
+  if (!state) {
+    if (!data.streamId) return;
+    state = await createContext(data);
+    if (!state) return;
+  }
+  applyEqValues(state, eq);
 }
 
 runtime.onMessage.addListener(backgroundListener);
 receiveFromBackground('remove', removeContext);
 receiveFromBackground('query', handleQuery);
 receiveFromBackground('boost', handleBoost);
+receiveFromBackground('eq', handleEq);

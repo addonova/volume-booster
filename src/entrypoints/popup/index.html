@@ -62,6 +62,11 @@
         <div class="slider">
           <input class="volume-slider" type="range" autofocus step="1" aria-label="Boost level">
         </div>
+        <div class="eq-picker">
+          <button class="eq-picker-btn" id="eq-preset-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="eq-preset-modal" aria-label="Equalizer preset" data-message-aria-label="eq_presets_label" title="Equalizer preset">
+            <img data-icon="eq.svg" alt="">
+          </button>
+        </div>
       </div>
 
       <div class="info">
@@ -132,6 +137,16 @@
       </div>
     </footer>
   </main>
+
+  <div class="eq-modal" id="eq-preset-modal" role="dialog" aria-modal="true" aria-labelledby="eq-modal-title" hidden>
+    <div class="eq-modal__box">
+      <div class="eq-modal__header">
+        <span class="eq-modal__title" id="eq-modal-title" data-message="eq_presets_label"></span>
+        <button type="button" class="eq-modal__close" id="eq-preset-close" aria-label="Close" data-message-aria-label="close">&times;</button>
+      </div>
+      <div class="eq-modal__body" id="eq-preset-grid"></div>
+    </div>
+  </div>
 
   <script type="module" src="./main.js"></script>
 </body>
