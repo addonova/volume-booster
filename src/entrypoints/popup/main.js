@@ -550,13 +550,63 @@ function getPresetLabel(id) {
     : (i18n.getMessage('eq_custom') || 'Custom');
 }
 
+function renderEqCurve() {
+  const lineEl = $('#eq-curve-line');
+  const areaEl = $('#eq-curve-area');
+  const dotsEl = $('#eq-curve-dots');
+  if (!lineEl || !areaEl || !dotsEl) return;
+  const points = currentEqBands.map((value, index) => [
+    14 + (index * 272) / 9,
+    24 - clampEqBand(value) * 1.5,
+  ]);
+  let path = `M ${points[0][0].toFixed(1)} ${points[0][1].toFixed(1)}`;
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[Math.max(0, i - 1)];
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    const p3 = points[Math.min(points.length - 1, i + 2)];
+    const c1x = p1[0] + (p2[0] - p0[0]) / 6;
+    const c1y = p1[1] + (p2[1] - p0[1]) / 6;
+    const c2x = p2[0] - (p3[0] - p1[0]) / 6;
+    const c2y = p2[1] - (p3[1] - p1[1]) / 6;
+    path += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  lineEl.setAttribute('d', path);
+  areaEl.setAttribute('d', `${path} L ${points[points.length - 1][0].toFixed(1)} 48 L ${points[0][0].toFixed(1)} 48 Z`);
+  const ns = 'http://www.w3.org/2000/svg';
+  while (dotsEl.childNodes.length !== points.length) {
+    if (dotsEl.childNodes.length > points.length) dotsEl.lastChild.remove();
+    else dotsEl.appendChild(document.createElementNS(ns, 'circle'));
+  }
+  points.forEach(([x, y], i) => {
+    const dot = dotsEl.childNodes[i];
+    dot.setAttribute('cx', x.toFixed(1));
+    dot.setAttribute('cy', y.toFixed(1));
+    dot.setAttribute('r', '2.3');
+  });
+}
+
+function updateBandsStatus() {
+  const status = $('#eq-bands-status');
+  if (status) status.textContent = getPresetLabel(currentPresetId);
+}
+
+function syncBandSliderVisual(slider, value) {
+  if (!slider) return;
+  slider.style.setProperty('--fill', `${((value + 12) / 24) * 100}%`);
+  slider.title = `${slider.getAttribute('aria-label') || ''}: ${formatBandDb(value)} dB`;
+}
+
 function syncBandColumnUI(index) {
   const column = document.querySelector(`.eq-band[data-band-index="${index}"]`);
   if (!column) return;
   const slider = column.querySelector('.eq-band__slider');
   const valueText = column.querySelector('.eq-band__value');
   const value = currentEqBands[index];
-  if (slider && Number(slider.value) !== value) slider.value = String(value);
+  if (slider) {
+    if (Number(slider.value) !== value) slider.value = String(value);
+    syncBandSliderVisual(slider, value);
+  }
   if (valueText) valueText.textContent = formatBandDb(value);
 }
 
@@ -572,6 +622,8 @@ function updatePresetUI() {
     tile.classList.toggle('is-selected', selected);
     tile.setAttribute('aria-pressed', String(selected));
   });
+  renderEqCurve();
+  updateBandsStatus();
 }
 
 function setCurrentPreset(id) {
@@ -611,6 +663,7 @@ function handleBandInput(index, rawValue) {
   const column = document.querySelector(`.eq-band[data-band-index="${index}"]`);
   const valueText = column?.querySelector('.eq-band__value');
   if (valueText) valueText.textContent = formatBandDb(currentEqBands[index]);
+  syncBandSliderVisual(column?.querySelector('.eq-band__slider'), currentEqBands[index]);
   persistEqState();
   void sendCurrentEqBands();
 }
@@ -654,6 +707,9 @@ function createBandColumn(index) {
   valueText.className = 'eq-band__value';
   valueText.textContent = formatBandDb(currentEqBands[index]);
 
+  const track = document.createElement('div');
+  track.className = 'eq-band__track';
+
   const slider = document.createElement('input');
   slider.type = 'range';
   slider.className = 'eq-band__slider';
@@ -661,15 +717,17 @@ function createBandColumn(index) {
   slider.max = '12';
   slider.step = '1';
   slider.value = String(currentEqBands[index]);
-  slider.title = `${EQ_BANDS_HZ[index]} Hz`;
   slider.setAttribute('aria-label', `${EQ_BANDS_HZ[index]} Hz`);
+  syncBandSliderVisual(slider, currentEqBands[index]);
   slider.addEventListener('input', (event) => handleBandInput(index, Number(event.currentTarget.value)));
+  slider.addEventListener('dblclick', () => handleBandInput(index, 0));
+  track.appendChild(slider);
 
   const freqLabel = document.createElement('span');
   freqLabel.className = 'eq-band__freq';
   freqLabel.textContent = EQ_BAND_LABELS[index];
 
-  column.append(valueText, slider, freqLabel);
+  column.append(valueText, track, freqLabel);
   return column;
 }
 
@@ -722,25 +780,27 @@ function closePresetModal(restoreFocus) {
 function initPresetModal() {
   const modal = $('#eq-preset-modal');
   const grid = $('#eq-preset-grid');
-  const bandsPanel = $('#eq-bands-panel');
+  const bandsGrid = $('#eq-bands-grid');
+  const flatBtn = $('#eq-bands-flat');
   const btn = $('#eq-preset-btn');
   const closeBtn = $('#eq-preset-close');
   const presetsTabBtn = $('#eq-tab-presets');
   const bandsTabBtn = $('#eq-tab-bands');
-  if (!modal || !grid || !bandsPanel || !btn || !closeBtn || !presetsTabBtn || !bandsTabBtn) return;
+  if (!modal || !grid || !bandsGrid || !flatBtn || !btn || !closeBtn || !presetsTabBtn || !bandsTabBtn) return;
 
   grid.innerHTML = '';
   grid.appendChild(createPresetTile('custom'));
   EQ_PRESETS.forEach((preset) => grid.appendChild(createPresetTile(preset.id)));
 
-  bandsPanel.innerHTML = '';
-  EQ_BANDS_HZ.forEach((_, index) => bandsPanel.appendChild(createBandColumn(index)));
+  bandsGrid.innerHTML = '';
+  EQ_BANDS_HZ.forEach((_, index) => bandsGrid.appendChild(createBandColumn(index)));
 
   updatePresetUI();
   syncEqBandsPanel();
 
   presetsTabBtn.addEventListener('click', () => setModalTab('presets'));
   bandsTabBtn.addEventListener('click', () => setModalTab('bands'));
+  flatBtn.addEventListener('click', () => void applyEqPreset('flat'));
 
   btn.addEventListener('click', () => {
     if (isPresetModalOpen()) closePresetModal(true);

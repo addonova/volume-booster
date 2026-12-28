@@ -799,17 +799,87 @@ body.dark .notification__message {
 }
 
 .eq-bands {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.eq-bands[hidden] {
+  display: none;
+}
+
+.eq-curve {
+  display: block;
+  width: 100%;
+  height: 48px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.eq-curve__zero {
+  stroke: var(--border);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.eq-curve__area {
+  fill: var(--accent);
+  fill-opacity: 0.12;
+  stroke: none;
+}
+
+.eq-curve__line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.eq-curve__dots circle {
+  fill: var(--accent);
+}
+
+.eq-bands__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.eq-bands__scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  width: 22px;
+  flex: none;
+  height: 120px;
+  margin-top: 18px;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.eq-bands__zero-label {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.eq-bands__grid {
+  flex: 1;
   display: grid;
   grid-template-columns: repeat(10, minmax(0, 1fr));
-  gap: 3px;
-  padding: 4px 0 2px;
+  gap: 2px;
+  min-width: 0;
 }
 
 .eq-band {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
 }
 
@@ -821,14 +891,82 @@ body.dark .notification__message {
   line-height: 1.2;
 }
 
-.eq-band__slider {
-  width: 20px;
+.eq-band__track {
+  position: relative;
+  width: 26px;
   height: 120px;
+}
+
+.eq-band__slider {
+  position: absolute;
+  top: 50px;
+  left: -47px;
+  width: 120px;
+  height: 20px;
   margin: 0;
+  transform: rotate(-90deg);
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
   cursor: pointer;
-  accent-color: var(--accent);
-  writing-mode: vertical-lr;
-  direction: rtl;
+}
+
+.eq-band__slider:focus {
+  outline: none;
+}
+
+.eq-band__slider::-webkit-slider-runnable-track {
+  width: 120px;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--accent) 0%,
+    var(--accent) var(--fill, 50%),
+    var(--track) var(--fill, 50%),
+    var(--track) 100%
+  );
+}
+
+.eq-band__slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 12px;
+  margin-top: -4px;
+  border: 2px solid var(--accent);
+  border-radius: 4px;
+  background: linear-gradient(
+    to bottom,
+    var(--bg) 0%,
+    var(--bg) 4px,
+    var(--accent) 4px,
+    var(--accent) 6px,
+    var(--bg) 6px,
+    var(--bg) 100%
+  );
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.eq-band__slider:hover::-webkit-slider-thumb,
+.eq-band__slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px var(--surface-2), 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.eq-band__slider::-moz-range-track {
+  width: 120px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--track);
+}
+
+.eq-band__slider::-moz-range-thumb {
+  width: 18px;
+  height: 10px;
+  border: 2px solid var(--accent);
+  border-radius: 4px;
+  background: var(--bg);
 }
 
 .eq-band__freq {
@@ -837,6 +975,43 @@ body.dark .notification__message {
   color: var(--muted);
   line-height: 1.2;
   white-space: nowrap;
+}
+
+.eq-bands__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.eq-bands__status {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eq-bands__flat {
+  flex: none;
+  height: 26px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+.eq-bands__flat:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--surface-2);
 }
 
 .eq-preset-tile {

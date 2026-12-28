@@ -26,7 +26,7 @@ const LINKS = {
 };
 
 const POPUP_PATH = runtime.getURL('popup.html');
-const DEFAULT_INTERFACE_SIZE = { width: 425, height: 620 };
+const DEFAULT_INTERFACE_SIZE = { width: 425, height: 650 };
 
 const streams = new Map();
 const popupHandlers = new Map();

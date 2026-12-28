@@ -149,7 +149,26 @@
         <button type="button" class="eq-modal__tab" id="eq-tab-bands" role="tab" aria-selected="false" aria-controls="eq-bands-panel" data-message="eq_tab_bands"></button>
       </div>
       <div class="eq-modal__body" id="eq-preset-grid" role="tabpanel" aria-labelledby="eq-tab-presets"></div>
-      <div class="eq-bands" id="eq-bands-panel" role="tabpanel" aria-labelledby="eq-tab-bands" hidden></div>
+            <div class="eq-bands" id="eq-bands-panel" role="tabpanel" aria-labelledby="eq-tab-bands" hidden>
+        <svg class="eq-curve" viewBox="0 0 300 48" aria-hidden="true">
+          <line class="eq-curve__zero" x1="10" x2="290" y1="24" y2="24" />
+          <path class="eq-curve__area" id="eq-curve-area" />
+          <path class="eq-curve__line" id="eq-curve-line" />
+          <g class="eq-curve__dots" id="eq-curve-dots"></g>
+        </svg>
+        <div class="eq-bands__row">
+          <div class="eq-bands__scale" aria-hidden="true">
+            <span>+12</span>
+            <span class="eq-bands__zero-label">0</span>
+            <span>-12</span>
+          </div>
+          <div class="eq-bands__grid" id="eq-bands-grid"></div>
+        </div>
+        <div class="eq-bands__footer">
+          <span class="eq-bands__status" id="eq-bands-status"></span>
+          <button type="button" class="eq-bands__flat" id="eq-bands-flat" data-message="eq_flat"></button>
+        </div>
+      </div>
     </div>
   </div>
 
