@@ -878,7 +878,7 @@ async function load() {
   initSize();
   initLinks();
   await initButton();
-  // initSecurity();
+  initSecurity();
   initCopyright();
   initTranslate();
   initDataIcons();
