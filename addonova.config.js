@@ -13,6 +13,7 @@ export default defineConfig({
       define: {
         __REVIEW_LINK__: JSON.stringify(`https://microsoftedge.microsoft.com/addons/detail/${EXT_ID_PLACEHOLDER}`),
       },
+
     },
     opera: {
       define: {
@@ -23,6 +24,7 @@ export default defineConfig({
       define: {
         __REVIEW_LINK__: JSON.stringify(`https://store.whale.naver.com/detail/${EXT_ID_PLACEHOLDER}`),
       },
+      locales: ['ko', 'en']
     },
   },
   browserApi: 'bundle',
