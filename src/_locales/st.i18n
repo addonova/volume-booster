@@ -52,3 +52,27 @@ Enjoying Volume Booster?
 
 @tip_rate_message
 If you like Volume Booster, please <a href="__REVIEW_LINK__" target="_blank" rel="noopener noreferrer">rate it</a> to support the project.
+
+@tip_eq_title
+Tip: sound modes
+
+@tip_eq_message
+Use the dots or <strong>arrows</strong> to switch between Volume, Bass, Voice and Cymbals.
+
+@tip_popup_title
+Tip: floating window
+
+@tip_popup_message
+Press <strong>popup</strong> to open the booster in a separate window while you browse.
+
+@tip_mute_title
+Tip: quick mute
+
+@tip_mute_message
+Tap the <strong>speaker</strong> icon to mute instantly.
+
+@tip_reset_title
+Tip: reset sound
+
+@tip_reset_message
+Press <strong>reset</strong> to restore the default level for the current mode.

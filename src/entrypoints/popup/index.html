@@ -46,9 +46,14 @@
     <p class="des" data-message="app_description"></p>
 
     <section class="notification" id="tip-notification" role="status" aria-live="polite">
+      <span class="notification__icon" aria-hidden="true">
+        <img data-icon="help.svg" alt="">
+      </span>
+      <div class="notification__body">
+        <p class="notification__title" id="tip-title"></p>
+        <p class="notification__message" id="tip-message"></p>
+      </div>
       <button type="button" class="notification__close" id="tip-close" aria-label="Dismiss tip" data-message-aria-label="tip_dismiss">&times;</button>
-      <p class="notification__title" id="tip-title"></p>
-      <p class="notification__message" id="tip-message"></p>
     </section>
 
     <section class="boost-card">

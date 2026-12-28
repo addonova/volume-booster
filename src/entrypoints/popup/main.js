@@ -57,6 +57,30 @@ const TIPS = [
     messageKey: 'tip_arrows_message',
   },
   {
+    id: 'eq8m2p4qwd7x1n6b5rc3t9vz0hkls2y',
+    priority: 200,
+    titleKey: 'tip_eq_title',
+    messageKey: 'tip_eq_message',
+  },
+  {
+    id: 'pw3f7j2k9m5n1b8v6cx4z0q8trwly3d',
+    priority: 150,
+    titleKey: 'tip_popup_title',
+    messageKey: 'tip_popup_message',
+  },
+  {
+    id: 'mt6c1v8b4n2x9z7q3l5k0j8hgrwdy4e',
+    priority: 100,
+    titleKey: 'tip_mute_title',
+    messageKey: 'tip_mute_message',
+  },
+  {
+    id: 'rs9k3n7p1m5b2v8c4x6z0l3qtwyhr5f',
+    priority: 50,
+    titleKey: 'tip_reset_title',
+    messageKey: 'tip_reset_message',
+  },
+  {
     id: 'v3za9vcy6rji3kx3t32wzjdqi7ztqmxw',
     priority: 1,
     titleKey: 'tip_rate_title',
