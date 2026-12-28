@@ -358,7 +358,12 @@ function initTranslate() {
 function getTipMessage(key) {
   const message = i18n.getMessage(key);
   if (!message) return '';
-  return message.replace(/__REVIEW_LINK__/g, LINKS.review || '#');
+  const arrows = ['arrow-left.svg', 'arrow-right.svg']
+    .map((icon) => `<span class="notification__arrow"><img src="${asset('icons/' + icon)}" alt="" aria-hidden="true"></span>`)
+    .join('');
+  return message
+    .replace(/__REVIEW_LINK__/g, LINKS.review || '#')
+    .replace(/__ARROW_ICONS__/g, arrows);
 }
 
 async function initTip() {

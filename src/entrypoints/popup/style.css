@@ -393,6 +393,23 @@ body.dark .notification__message {
   white-space: nowrap;
 }
 
+.notification__arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 18px;
+  margin: 0 1px;
+  vertical-align: -3px;
+  border-radius: 5px;
+  background: var(--accent);
+}
+
+.notification__arrow img {
+  width: 11px;
+  height: 11px;
+}
+
 .notification__message a {
   color: var(--accent);
   font-weight: 600;
