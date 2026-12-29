@@ -221,27 +221,21 @@ function registerFullscreenSync() {
     tabCapture.onStatusChanged.addListener(async (info) => {
       if (!info || info.status !== 'active' || !info.tabId) return;
       try {
-        await storage.local.set({ fullScreen: true });
-      } catch {}
-      try {
         const win = await windows.getCurrent();
         if (!win) return;
         const windowId = win.id;
-        const data = await storage.local.get('fullScreen').catch(() => ({}));
-        const fullScreen = data ? data.fullScreen : undefined;
-        if (fullScreen !== false) {
-          if (info.fullscreen == 1) {
+        if (info.fullscreen == 1) {
+          if (win.state !== 'fullscreen') {
             try { await storage.local.set({ windowState: win.state }); } catch {}
-            windows.update(windowId, { state: 'fullscreen' }).catch(() => {});
-          } else {
-            const ws = await storage.local.get('windowState').catch(() => ({}));
-            const windowState = ws ? ws.windowState : undefined;
-            if (windowState != null) {
-              windows.update(windowId, { state: windowState }).catch(() => {});
-            }
           }
+          windows.update(windowId, { state: 'fullscreen' }).catch(() => {});
         } else {
-          windows.update(windowId, { state: win.state }).catch(() => {});
+          const ws = await storage.local.get('windowState').catch(() => ({}));
+          const windowState = ws ? ws.windowState : undefined;
+          if (windowState != null) {
+            windows.update(windowId, { state: windowState }).catch(() => {});
+            await storage.local.remove('windowState').catch(() => {});
+          }
         }
       } catch {}
     });
@@ -276,40 +270,49 @@ function resetStreams() {
   });
 }
 
+function normalizeTabId(value) {
+  const tabId = Number(value);
+  return Number.isInteger(tabId) && tabId >= 0 ? tabId : null;
+}
+
 function boost(data) {
-  if (!data) return;
+  const tabId = data ? normalizeTabId(data.tabId) : null;
+  if (tabId === null) return;
   withOffscreen(LINKS.options, () => {
-    if (streams.has(data.tabId)) {
-      sendToPage('boost', { ...data, streamId: streams.get(data.tabId) });
+    if (streams.has(tabId)) {
+      sendToPage('boost', { ...data, tabId, streamId: streams.get(tabId) });
     } else {
-      getMediaStreamId(data.tabId, (sid) => {
-        if (sid) streams.set(data.tabId, sid);
-        sendToPage('boost', { ...data, streamId: sid });
+      getMediaStreamId(tabId, (sid) => {
+        if (sid) streams.set(tabId, sid);
+        sendToPage('boost', { ...data, tabId, streamId: sid });
       });
     }
   });
 }
 
 function applyEq(data) {
-  if (!data || !Array.isArray(data.values) || data.values.length !== 10) return;
+  const tabId = data ? normalizeTabId(data.tabId) : null;
+  if (tabId === null || !Array.isArray(data.values) || data.values.length !== 10) return;
   withOffscreen(LINKS.options, () => {
-    if (streams.has(data.tabId)) {
-      sendToPage('eq', { ...data, streamId: streams.get(data.tabId) });
+    if (streams.has(tabId)) {
+      sendToPage('eq', { ...data, tabId, streamId: streams.get(tabId) });
     } else {
-      getMediaStreamId(data.tabId, (sid) => {
-        if (sid) streams.set(data.tabId, sid);
-        sendToPage('eq', { ...data, streamId: sid });
+      getMediaStreamId(tabId, (sid) => {
+        if (sid) streams.set(tabId, sid);
+        sendToPage('eq', { ...data, tabId, streamId: sid });
       });
     }
   });
 }
 
 function handlePopupQuery(data) {
-  if (data && data.tabId) {
-    sendToPage('query', data);
+  if (data && data.tabId != null) {
+    const tabId = normalizeTabId(data.tabId);
+    if (tabId !== null) sendToPage('query', { ...data, tabId });
   }
   if (!data || !data.popup) {
-    sendToPopup('close', data ? data.tabId : undefined);
+    const tabId = data && data.tabId != null ? normalizeTabId(data.tabId) : null;
+    sendToPopup('close', tabId === null ? undefined : tabId);
   }
 }
 
@@ -318,6 +321,7 @@ function handlePageQuery(data) {
 }
 
 export default defineBackground(() => {
+  storage.local.remove('fullScreen').catch(() => {});
   popupHandlers.set('reset', resetStreams);
   popupHandlers.set('url', (data) => {
     if (data && data.url) void openUrl(data.url).catch(() => {});
@@ -331,14 +335,17 @@ export default defineBackground(() => {
   pageHandlers.set('query', handlePageQuery);
   pageHandlers.set('badge', setBadge);
   pageHandlers.set('capture-failed', (data) => {
-    if (data && data.tabId != null) streams.delete(data.tabId);
+    const tabId = data ? normalizeTabId(data.tabId) : null;
+    if (tabId !== null) streams.delete(tabId);
   });
 
   tabs.onRemoved.addListener((tabId) => {
-    sendToPopup('close', tabId);
-    if (streams.has(tabId)) {
-      sendToPage('remove', tabId);
-      streams.delete(tabId);
+    const id = normalizeTabId(tabId);
+    if (id === null) return;
+    sendToPopup('close', id);
+    if (streams.has(id)) {
+      sendToPage('remove', id);
+      streams.delete(id);
     }
   });
 

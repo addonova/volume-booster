@@ -2,6 +2,19 @@
 
 All notable changes to Volume Booster are documented in this file.
 
+## [1.3.0] - 2026-12-29
+
+### Changed
+
+- Removed the `<all_urls>` host permission and declared `activeTab` for invocation-scoped tab capture.
+- Replaced `innerHTML` for localized tip messages with whitelisted DOM construction.
+- Removed DevTools/context-menu key blocking from the popup.
+- Simplified fullscreen window state synchronization in the background script.
+
+### Fixed
+
+- Normalized popup-window `tabId` values to numbers so closing a captured tab releases its audio stream and badge immediately.
+
 ## [1.2.9] - 2026-12-28
 
 ### Added

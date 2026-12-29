@@ -57,7 +57,12 @@ const EQ_PRESETS = [
 const EQ_GROUPS = ['general', 'music', 'bass', 'media'];
 const EQ_PRESET_MAP = Object.fromEntries(EQ_PRESETS.map((preset) => [preset.id, preset]));
 
-const POPUP_ID = new URLSearchParams(window.location.search).get('tabId');
+const POPUP_ID = (() => {
+  const raw = new URLSearchParams(window.location.search).get('tabId');
+  if (raw == null) return null;
+  const id = Number(raw);
+  return Number.isInteger(id) && id >= 0 ? id : null;
+})();
 const DISMISSED_TIPS_KEY = 'dismissedTips';
 const LEGACY_TIP_IDS = {
   'shortcut-alt-shift-v': 'cvifms5exdmqy2g3ar4kzhmxi4zepvvq',
@@ -164,7 +169,7 @@ async function getAudibleTabs() {
 }
 
 async function getTargetTabId() {
-  return POPUP_ID ? POPUP_ID : await getActiveTabId();
+  return POPUP_ID !== null ? POPUP_ID : await getActiveTabId();
 }
 
 let speakerAnimation = null;
@@ -196,12 +201,12 @@ function receiveFromBackground(method, callback) {
 }
 
 function sendQuery(type) {
-  const tabId = POPUP_ID ? POPUP_ID : getActiveTabId();
+  const tabId = POPUP_ID !== null ? POPUP_ID : getActiveTabId();
   Promise.resolve(tabId).then((resolvedTabId) => {
     sendToBackground('query', {
       type,
       tabId: resolvedTabId,
-      popup: POPUP_ID != null,
+      popup: POPUP_ID !== null,
     });
   });
 }
@@ -275,14 +280,14 @@ function renderTabList(list = []) {
       if (!tabElement) return;
 
       tabElement.dataset.tabId = tab.id;
-      if (tab.id == POPUP_ID || tab.active) tabElement.classList.add('is-active');
+      if (tab.id === POPUP_ID || tab.active) tabElement.classList.add('is-active');
       const icon = fragment.querySelector('.tab__icon-image');
       if (icon && tab.favIconUrl) icon.src = tab.favIconUrl;
 
       const tabTitle = fragment.querySelector('.tab__title');
       if (tabTitle) tabTitle.textContent = tab.title;
 
-      if (tab.id == POPUP_ID && $('title')) $('title').textContent = tab.title;
+      if (tab.id === POPUP_ID && $('title')) $('title').textContent = tab.title;
 
       $('.tabs__list')?.appendChild(document.importNode(fragment, true));
     });
@@ -306,11 +311,11 @@ function scheduleTabList() {
 }
 
 function closePopup(tabId) {
-  if (POPUP_ID && POPUP_ID == tabId) window.close();
+  if (POPUP_ID !== null && POPUP_ID === Number(tabId)) window.close();
 }
 
 function initSize() {
-  if (POPUP_ID != null) return;
+  if (POPUP_ID !== null) return;
   if (document.body && document.documentElement) {
     document.body.style.width = '410px';
     document.documentElement.style.height = 'auto';
@@ -340,9 +345,9 @@ function initLinks() {
 
 async function initButton() {
   const label = $('.popupbtn span');
-  if (label) label.textContent = i18n.getMessage(POPUP_ID ? 'close' : 'popup');
+  if (label) label.textContent = i18n.getMessage(POPUP_ID !== null ? 'close' : 'popup');
 
-  if (POPUP_ID) {
+  if (POPUP_ID !== null) {
     $('.popupbtn')?.classList.add('is-close');
     const img = $('.popupbtn img');
     if (img) img.src = asset('icons/close.svg');
@@ -352,25 +357,6 @@ async function initButton() {
   const toggle = $('#toogle');
   if (toggle) toggle.checked = darkMode;
   $('body')?.classList.toggle('dark', Boolean(darkMode));
-}
-
-function initSecurity() {
-  document.addEventListener('contextmenu', (event) => event.preventDefault());
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'F12') {
-      event.preventDefault();
-    }
-    if (
-      (event.ctrlKey || event.metaKey) &&
-      event.shiftKey &&
-      event.key.toLowerCase() === 'i'
-    ) {
-      event.preventDefault();
-    }
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'u') {
-      event.preventDefault();
-    }
-  });
 }
 
 function initCopyright() {
@@ -412,18 +398,60 @@ const TIP_ICON_TOKENS = {
   __EQ_ICON__: { icons: ['eq.svg'], label: 'EQ presets button', chipClass: 'notification__chip--eq' },
 };
 
-function getTipMessage(key) {
-  const message = i18n.getMessage(key);
-  if (!message) return '';
-  let result = message.replace(/__REVIEW_LINK__/g, LINKS.review || '#');
-  for (const [token, { icons, label, chipClass }] of Object.entries(TIP_ICON_TOKENS)) {
-    const chipClasses = chipClass ? `notification__chip ${chipClass}` : 'notification__chip';
-    const markup = icons
-      .map((icon) => `<span class="${chipClasses}" role="img" aria-label="${label}"><img src="${asset('icons/' + icon)}" alt=""></span>`)
-      .join('');
-    result = result.split(token).join(markup);
+const TIP_MARKUP_PATTERN = /(<strong>|<\/strong>|<a href="__REVIEW_LINK__" target="_blank" rel="noopener noreferrer">|<\/a>|__[A-Z][A-Z0-9_]*__)/g;
+
+function createTipChip(token) {
+  const spec = TIP_ICON_TOKENS[token];
+  if (!spec) return null;
+  const { icons, label, chipClass } = spec;
+  const chip = document.createElement('span');
+  chip.className = chipClass ? `notification__chip ${chipClass}` : 'notification__chip';
+  chip.setAttribute('role', 'img');
+  chip.setAttribute('aria-label', label);
+  for (const icon of icons) {
+    const img = document.createElement('img');
+    img.src = asset('icons/' + icon);
+    img.alt = '';
+    chip.appendChild(img);
   }
-  return result;
+  return chip;
+}
+
+function renderTipMessage(container, key) {
+  const message = i18n.getMessage(key);
+  if (!message) return false;
+  const fragment = document.createDocumentFragment();
+  const stack = [fragment];
+  const append = (node) => stack[stack.length - 1].appendChild(node);
+  let lastIndex = 0;
+  for (const match of message.matchAll(TIP_MARKUP_PATTERN)) {
+    if (match.index > lastIndex) {
+      append(document.createTextNode(message.slice(lastIndex, match.index)));
+    }
+    const token = match[0];
+    if (token === '</strong>' || token === '</a>') {
+      if (stack.length > 1) stack.pop();
+    } else if (token === '<strong>') {
+      const element = document.createElement('strong');
+      append(element);
+      stack.push(element);
+    } else if (token.startsWith('<a ')) {
+      const element = document.createElement('a');
+      element.href = LINKS.review || '#';
+      element.target = '_blank';
+      element.rel = 'noopener noreferrer';
+      append(element);
+      stack.push(element);
+    } else {
+      append(createTipChip(token) || document.createTextNode(token));
+    }
+    lastIndex = match.index + token.length;
+  }
+  if (lastIndex < message.length) {
+    append(document.createTextNode(message.slice(lastIndex)));
+  }
+  container.replaceChildren(fragment);
+  return true;
 }
 
 async function initTip() {
@@ -458,14 +486,12 @@ async function initTip() {
   }
 
   const titleText = i18n.getMessage(tip.titleKey);
-  const messageHtml = getTipMessage(tip.messageKey);
-  if (!titleText || !messageHtml) {
+  if (!titleText || !renderTipMessage(message, tip.messageKey)) {
     description?.classList.remove('is-hidden');
     return;
   }
 
   title.textContent = titleText;
-  message.innerHTML = messageHtml;
   notification.classList.add('is-active');
   description?.classList.add('is-hidden');
 
@@ -904,7 +930,7 @@ function initTabListClick() {
       if (tab && tab.windowId != null) {
         windows.update(tab.windowId, { focused: true }).catch(() => {});
       }
-      if (POPUP_ID == null) closePopup(tabId);
+      if (POPUP_ID === null) closePopup(tabId);
     }).catch(() => {});
   }, false);
 }
@@ -945,7 +971,7 @@ function initMute() {
 
 function initPopupButton() {
   $('.popupbtn')?.addEventListener('click', async () => {
-    const data = POPUP_ID == null ? { tabId: await getActiveTabId() } : null;
+    const data = POPUP_ID === null ? { tabId: await getActiveTabId() } : null;
     sendToBackground('popup', data);
     window.close();
   });
@@ -1084,7 +1110,6 @@ async function load() {
   initSize();
   initLinks();
   await initButton();
-  initSecurity();
   initCopyright();
   initTranslate();
   initDataIcons();

@@ -31,12 +31,12 @@ export default defineConfig({
   browserApi: 'bundle',
   manifest: {
     name: '__MSG_app_name__',
-    version: '1.2.9',
+    version: '1.3.0',
     description: '__MSG_app_description__',
     default_locale: 'en',
     short_name: 'volume',
     homepage_url: 'https://www.codehemu.in/2026/02/volume-booster-project.html',
-    permissions: ['tabs', 'tabCapture', 'storage', 'offscreen'],
+    permissions: ['tabs', 'tabCapture', 'activeTab', 'storage', 'offscreen'],
     action: {
       default_title: '__MSG_app_name__',
       default_icon: {
