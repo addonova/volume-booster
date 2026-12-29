@@ -19,9 +19,9 @@
     "pack": "addonova pack"
   },
   "dependencies": {
-    "@addonova/browser": "0.4.0"
+    "@addonova/browser": "^0.4.0"
   },
   "devDependencies": {
-    "addonova": "1.2.5"
+    "addonova": "^1.2.5"
   }
 }
