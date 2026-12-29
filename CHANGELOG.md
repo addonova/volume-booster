@@ -7,6 +7,7 @@ All notable changes to Volume Booster are documented in this file.
 ### Added
 
 - Speaker icon now toggles mute and restores the previous per-tab volume level, even after reopening the popup.
+- Direct dragging on the EQ curve in the Bands tab to adjust band levels in real time with touch or mouse.
 
 ### Changed
 

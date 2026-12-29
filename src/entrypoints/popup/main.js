@@ -840,6 +840,137 @@ function closePresetModal(restoreFocus) {
   if (restoreFocus) $('#eq-preset-btn')?.focus();
 }
 
+function initEqCurveTouch() {
+  const curve = $('.eq-curve');
+  if (!curve) return;
+
+  let activePointerId = null;
+  let activeTouchId = null;
+  let lastPoint = null;
+
+  function getCurvePoint(source) {
+    if (source.clientX == null || source.clientY == null) return null;
+    if (typeof curve.createSVGPoint === 'function' && typeof curve.getScreenCTM === 'function') {
+      try {
+        const ctm = curve.getScreenCTM();
+        if (ctm) {
+          const point = curve.createSVGPoint();
+          point.x = source.clientX;
+          point.y = source.clientY;
+          const local = point.matrixTransform(ctm.inverse());
+          return { x: local.x, y: local.y };
+        }
+      } catch {}
+    }
+    const rect = curve.getBoundingClientRect();
+    if (!rect || !rect.width || !rect.height) return null;
+    return {
+      x: ((source.clientX - rect.left) / rect.width) * 300,
+      y: ((source.clientY - rect.top) / rect.height) * 48,
+    };
+  }
+
+  function getBandIndex(x) {
+    const index = Math.round(((x - 14) * 9) / 272);
+    return Math.max(0, Math.min(EQ_BANDS_HZ.length - 1, index));
+  }
+
+  function applyPoint(point) {
+    if (!point) return;
+    const endIndex = getBandIndex(point.x);
+    const startIndex = lastPoint ? getBandIndex(lastPoint.x) : endIndex;
+    const from = Math.min(startIndex, endIndex);
+    const to = Math.max(startIndex, endIndex);
+    for (let i = from; i <= to; i++) {
+      let y = point.y;
+      if (lastPoint && endIndex !== startIndex) {
+        y = lastPoint.y + ((point.y - lastPoint.y) * (i - startIndex)) / (endIndex - startIndex);
+      }
+      handleBandInput(i, (24 - y) / 1.5);
+      syncBandColumnUI(i);
+    }
+    lastPoint = point;
+  }
+
+  function findTouch(touchList, identifier) {
+    if (!touchList) return null;
+    for (let i = 0; i < touchList.length; i++) {
+      if (touchList[i].identifier === identifier) return touchList[i];
+    }
+    return null;
+  }
+
+  curve.addEventListener('pointerdown', (event) => {
+    if (activePointerId !== null || activeTouchId !== null) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (event.isPrimary === false) return;
+    activePointerId = event.pointerId;
+    lastPoint = null;
+    try {
+      curve.setPointerCapture(event.pointerId);
+    } catch {}
+    if (event.cancelable) event.preventDefault();
+    applyPoint(getCurvePoint(event));
+  });
+
+  curve.addEventListener('pointermove', (event) => {
+    if (activePointerId === null || event.pointerId !== activePointerId) return;
+    if (event.cancelable) event.preventDefault();
+    const samples = typeof event.getCoalescedEvents === 'function' ? event.getCoalescedEvents() : null;
+    if (samples && samples.length) {
+      samples.forEach((sample) => applyPoint(getCurvePoint(sample)));
+    } else {
+      applyPoint(getCurvePoint(event));
+    }
+  });
+
+  const endPointer = (event) => {
+    if (activePointerId === null || event.pointerId !== activePointerId) return;
+    if (event.type !== 'lostpointercapture') {
+      try {
+        if (curve.hasPointerCapture && curve.hasPointerCapture(event.pointerId)) {
+          curve.releasePointerCapture(event.pointerId);
+        }
+      } catch {}
+    }
+    activePointerId = null;
+    lastPoint = null;
+  };
+  curve.addEventListener('pointerup', endPointer);
+  curve.addEventListener('pointercancel', endPointer);
+  curve.addEventListener('lostpointercapture', endPointer);
+
+  curve.addEventListener('touchstart', (event) => {
+    if (event.cancelable) event.preventDefault();
+    if (activePointerId !== null || activeTouchId !== null) return;
+    const touch = (event.changedTouches && event.changedTouches[0])
+      || (event.touches && event.touches[0]);
+    if (!touch) return;
+    activeTouchId = touch.identifier;
+    lastPoint = null;
+    applyPoint(getCurvePoint(touch));
+  }, { passive: false });
+
+  curve.addEventListener('touchmove', (event) => {
+    if (event.cancelable) event.preventDefault();
+    if (activePointerId !== null || activeTouchId === null) return;
+    const touch = findTouch(event.touches, activeTouchId)
+      || findTouch(event.changedTouches, activeTouchId);
+    if (!touch) return;
+    applyPoint(getCurvePoint(touch));
+  }, { passive: false });
+
+  const endTouch = (event) => {
+    if (activeTouchId === null) return;
+    if (findTouch(event.changedTouches, activeTouchId)) {
+      activeTouchId = null;
+      lastPoint = null;
+    }
+  };
+  curve.addEventListener('touchend', endTouch);
+  curve.addEventListener('touchcancel', endTouch);
+}
+
 function initPresetModal() {
   const modal = $('#eq-preset-modal');
   const grid = $('#eq-preset-grid');
@@ -864,6 +995,7 @@ function initPresetModal() {
   presetsTabBtn.addEventListener('click', () => setModalTab('presets'));
   bandsTabBtn.addEventListener('click', () => setModalTab('bands'));
   flatBtn.addEventListener('click', () => void applyEqPreset('flat'));
+  initEqCurveTouch();
 
   btn.addEventListener('click', () => {
     if (isPresetModalOpen()) closePresetModal(true);

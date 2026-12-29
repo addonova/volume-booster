@@ -824,6 +824,8 @@ body.dark .notification__message {
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 10px;
+  cursor: pointer;
+  touch-action: none;
 }
 
 .eq-curve__zero {
