@@ -1,7 +1,7 @@
 <div align="center">
 <h1>
    <sub>
-      <img src="https://raw.githubusercontent.com/addonova/klak/refs/heads/main/public/icons/normal.svg" height="38" width="38">
+      <img src="https://github.com/addonova/volume-booster/blob/main/public/icons/icon-128.png" height="38" width="38">
    </sub>
    Volume Booster - Increase sound
 </h1>
