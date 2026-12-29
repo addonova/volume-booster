@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "addonova dev --browser chrome",
+    "dev:opera": "addonova dev --browser opera",
     "clean": "addonova clean",
     "prebuild": "addonova clean",
     "build": "addonova build",
