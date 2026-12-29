@@ -103,7 +103,7 @@ export class SpeakerAnimation {
     gain(val) {
         if (this.drag) {
             if(this.drag.curCx != undefined) {
-                this.drag.curCx = val;
+                this.drag.curCx = val - this.drag.dx;
                 this.drag.animateDrag();
             }
         }

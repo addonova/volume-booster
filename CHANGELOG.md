@@ -4,6 +4,10 @@ All notable changes to Volume Booster are documented in this file.
 
 ## [1.3.0] - 2026-12-29
 
+### Added
+
+- Speaker icon now toggles mute and restores the previous per-tab volume level, even after reopening the popup.
+
 ### Changed
 
 - Removed the `<all_urls>` host permission and declared `activeTab` for invocation-scoped tab capture.

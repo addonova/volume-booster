@@ -64,6 +64,7 @@ const POPUP_ID = (() => {
   return Number.isInteger(id) && id >= 0 ? id : null;
 })();
 const DISMISSED_TIPS_KEY = 'dismissedTips';
+const MUTE_STATE_KEY = 'volumeMuteState';
 const LEGACY_TIP_IDS = {
   'shortcut-alt-shift-v': 'cvifms5exdmqy2g3ar4kzhmxi4zepvvq',
 };
@@ -200,6 +201,42 @@ function receiveFromBackground(method, callback) {
   if (method && typeof callback === 'function') backgroundHandlers.set(method, callback);
 }
 
+function muteKey(tabId) {
+  return String(tabId);
+}
+
+async function readMuteMap() {
+  const stored = await getStorage(MUTE_STATE_KEY);
+  return stored && typeof stored === 'object' && !Array.isArray(stored) ? { ...stored } : {};
+}
+
+function setMuteVisual(muted) {
+  const speaker = $('#volume');
+  if (!speaker) return;
+  speaker.classList.toggle('is-muted', Boolean(muted));
+  speaker.setAttribute('aria-pressed', String(Boolean(muted)));
+}
+
+function queryVolume(tabId) {
+  return new Promise((resolve) => {
+    const previous = backgroundHandlers.get('query');
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      backgroundHandlers.set('query', previous);
+      resolve(value);
+    };
+    const timeout = setTimeout(() => finish(null), 500);
+    backgroundHandlers.set('query', (data) => {
+      if (!data || data.type !== 'volume' || Number(data.tabId) !== Number(tabId)) return;
+      finish(Math.round(Number(data.val) || 0));
+    });
+    sendToBackground('query', { type: 'volume', tabId, popup: POPUP_ID !== null });
+  });
+}
+
 function sendQuery(type) {
   const tabId = POPUP_ID !== null ? POPUP_ID : getActiveTabId();
   Promise.resolve(tabId).then((resolvedTabId) => {
@@ -237,16 +274,16 @@ async function setQuery(data) {
     currentEqBands[MODE_BAND_INDEX[data.type]] = clampEqBand(data.val);
     syncBandColumnUI(MODE_BAND_INDEX[data.type]);
   }
+  const value = Math.round(Number(data.val) || 0);
+  if (data.type === 'volume' && speakerAnimation) speakerAnimation.gain(value);
   const boosterMode = await getStorage('boosterMode');
   const activeMode = SETTINGS[boosterMode != undefined ? boosterMode : 0] || SETTINGS[0];
   if (activeMode.name !== data.type) return;
-  const value = Math.round(Number(data.val) || 0);
   const slider = $('.volume-slider');
   const current = $('.volume-current-value');
   if (slider) slider.value = value;
   if (current) current.innerText = value;
   updateSliderFill(value);
-  if (data.type === 'volume' && speakerAnimation) speakerAnimation.gain(value);
 }
 
 function getTabsSignature(list) {
@@ -885,6 +922,7 @@ function setMode(mode, initialValue) {
   updateSliderFill(value);
 
   sendQuery(mode.name);
+  if (mode.name !== 'volume') sendQuery('volume');
 
   const min = $('.volume-min');
   if (min) min.innerText = `${mode.min} ${mode.unit}`;
@@ -953,19 +991,68 @@ function initModeToggle() {
   });
 }
 
+function setVolumeUi(value) {
+  const slider = $('.volume-slider');
+  const current = $('.volume-current-value');
+  if (slider) slider.value = value;
+  if (current) current.innerText = value;
+  updateSliderFill(value);
+  if (speakerAnimation) speakerAnimation.gain(value);
+}
+
+let muteTogglePending = false;
+
 function initMute() {
   $('#volume')?.addEventListener('click', async () => {
-    if (speakerAnimation) speakerAnimation.gain(0);
-    const slider = $('.volume-slider');
-    if (slider) slider.value = 0;
-    const current = $('.volume-current-value');
-    if (current) current.innerText = 0;
-    updateSliderFill(0);
-    sendToBackground('boost', {
-      type: 'volume',
-      value: 0,
-      tabId: await getTargetTabId(),
-    });
+    if (muteTogglePending) return;
+    muteTogglePending = true;
+    try {
+      const tabId = await getTargetTabId();
+      if (tabId == null) return;
+      const key = muteKey(tabId);
+      const muteMap = await readMuteMap();
+      const entry = muteMap[key];
+      const boosterMode = await getStorage('boosterMode');
+      const isVolumeMode = (boosterMode != undefined ? boosterMode : 0) === 0;
+
+      if (entry && entry.muted) {
+        const previousVolume = Math.max(0, Math.min(600, Math.round(Number(entry.previousVolume) || 0)));
+        delete muteMap[key];
+        await setStorage(MUTE_STATE_KEY, muteMap);
+        if (isVolumeMode) setVolumeUi(previousVolume);
+        else if (speakerAnimation) speakerAnimation.gain(previousVolume);
+        setMuteVisual(false);
+        sendToBackground('boost', {
+          type: 'volume',
+          value: previousVolume,
+          tabId,
+        });
+        return;
+      }
+
+      let previousVolume = isVolumeMode
+        ? Math.round(Number($('.volume-slider')?.value) || 0)
+        : await queryVolume(tabId);
+      if (previousVolume == null) {
+        previousVolume = Math.round(Number($('.volume-current-value')?.innerText) || 0);
+      }
+      previousVolume = Math.max(0, Math.min(600, Math.round(previousVolume)));
+      if (previousVolume <= 0) previousVolume = SETTINGS[0].default;
+
+      muteMap[key] = { muted: true, previousVolume };
+      await setStorage(MUTE_STATE_KEY, muteMap);
+
+      setMuteVisual(true);
+      if (isVolumeMode) setVolumeUi(0);
+      else if (speakerAnimation) speakerAnimation.gain(0);
+      sendToBackground('boost', {
+        type: 'volume',
+        value: 0,
+        tabId,
+      });
+    } finally {
+      muteTogglePending = false;
+    }
   });
 }
 
@@ -993,6 +1080,8 @@ function initReset() {
       updatePresetUI();
       syncEqBandsPanel();
     }
+    await setStorage(MUTE_STATE_KEY, {});
+    setMuteVisual(false);
     sendToBackground('reset');
     const img = $('.resetbtn img');
     if (img) img.style.transform = img.style.transform === '' ? 'rotate(720deg) translateZ(0)' : '';
@@ -1018,10 +1107,20 @@ async function applyCurrentModeValue(value) {
     syncBandColumnUI(bandIndex);
     await markCustomPreset();
   }
+  const tabId = await getTargetTabId();
+  if (mode.name === 'volume' && tabId != null) {
+    const muteMap = await readMuteMap();
+    const key = muteKey(tabId);
+    if (muteMap[key]) {
+      delete muteMap[key];
+      await setStorage(MUTE_STATE_KEY, muteMap);
+    }
+    setMuteVisual(false);
+  }
   sendToBackground('boost', {
     type: mode.name,
     value: clamped,
-    tabId: await getTargetTabId(),
+    tabId,
   });
   if (mode.name === 'volume' && speakerAnimation) speakerAnimation.gain(clamped);
 }
@@ -1118,6 +1217,14 @@ async function load() {
   setCurrentPreset(await getStorage('eqPreset'));
   await initTip();
   await initBooster();
+
+  const targetTabId = await getTargetTabId();
+  const muteMap = await readMuteMap();
+  const muteEntry = targetTabId != null ? muteMap[muteKey(targetTabId)] : null;
+  const isMuted = Boolean(muteEntry && muteEntry.muted);
+  setMuteVisual(isMuted);
+  if (isMuted && speakerAnimation) speakerAnimation.gain(0);
+  sendQuery('volume');
 
   initTabListClick();
   initStars();
