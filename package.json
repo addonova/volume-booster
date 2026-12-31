@@ -16,13 +16,15 @@
     "build:opera": "addonova build --browser opera",
     "build:naver": "addonova build --browser naver",
     "validate": "addonova validate",
+    "audit": "addonova audit",
+    "audit:fix": "addonova audit --fix",
     "analyze": "addonova analyze",
     "pack": "addonova pack"
   },
   "dependencies": {
-    "@addonova/browser": "^0.4.0"
+    "@addonova/browser": "^0.4.1"
   },
   "devDependencies": {
-    "addonova": "^1.2.5"
+    "addonova": "^1.3.0"
   }
 }

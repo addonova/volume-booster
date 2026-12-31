@@ -24,6 +24,7 @@ Boost volume up to 600% and control bass, mid, and treble on any tab. Built with
 - `npm run dev` — watch sources, build Chrome, and launch the browser.
 - `npm run build` — build every configured target (`chrome`, `edge`, `opera`, `naver`).
 - `npm run validate` — validate configuration, manifests, and locales.
+- `npm run audit` — run Addonova security and quality checks; `npm run audit:fix` applies safe fixes.
 - `npm run analyze` — report bundle inputs/outputs and total size.
 - `npm run pack` — package a previous build as an archive.
 
