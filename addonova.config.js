@@ -32,14 +32,7 @@ export default defineConfig({
   audit: {
     extends: 'recommended',
     failOn: 'error',
-    ignorePatterns: ['example/**'],
-    rules: {
-      'no-insecure-http': 'off',
-      'no-empty-catch': 'off',
-      'no-missing-listener-cleanup': 'off',
-      'no-missing-timer-cleanup': 'off',
-      'no-unsafe-innerhtml': 'off',
-    },
+    ignorePatterns: ['example/**']
   },
   manifest: {
     name: '__MSG_app_name__',

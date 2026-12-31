@@ -1,6 +1,23 @@
 import { SpeakerAnimation } from './anime.js';
 import { i18n, runtime, storage, tabs, windows } from '@addonova/browser';
 
+const listenerDisposers = [];
+
+function listen(target, type, handler, options) {
+  if (!target) return;
+  target.addEventListener(type, handler, options);
+  listenerDisposers.push(() => target.removeEventListener(type, handler, options));
+}
+
+function listenExtension(event, handler) {
+  event.addListener(handler);
+  listenerDisposers.push(() => event.removeListener(handler));
+}
+
+function cleanupListeners() {
+  for (const dispose of listenerDisposers.splice(0)) dispose();
+}
+
 const EXT_ID = (() => {
   try {
     return runtime.id || '';
@@ -194,7 +211,7 @@ function backgroundListener(message) {
 }
 
 function connectBackground() {
-  runtime.onMessage.addListener(backgroundListener);
+  listenExtension(runtime.onMessage, backgroundListener);
 }
 
 function receiveFromBackground(method, callback) {
@@ -370,8 +387,8 @@ function initLinks() {
     const element = $(selector);
     if (!element) return;
     const open = () => sendToBackground('url', { url });
-    element.addEventListener('click', open);
-    element.addEventListener('keydown', (event) => {
+    listen(element, 'click', open);
+    listen(element, 'keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
         open();
@@ -532,7 +549,7 @@ async function initTip() {
   notification.classList.add('is-active');
   description?.classList.add('is-hidden');
 
-  closeButton.addEventListener('click', async () => {
+  listen(closeButton, 'click', async () => {
     notification.classList.remove('is-active');
     description?.classList.remove('is-hidden');
     const current = await getStorage(DISMISSED_TIPS_KEY);
@@ -750,7 +767,8 @@ function createPresetTile(id) {
 
   const icon = document.createElement('span');
   icon.className = 'eq-preset-tile__icon';
-  icon.innerHTML = presetIconSvg(id);
+  const svg = new DOMParser().parseFromString(presetIconSvg(id), 'image/svg+xml').documentElement;
+  icon.replaceChildren(document.importNode(svg, true));
 
   const name = document.createElement('span');
   name.className = 'eq-preset-tile__name';
@@ -782,8 +800,8 @@ function createBandColumn(index) {
   slider.value = String(currentEqBands[index]);
   slider.setAttribute('aria-label', `${EQ_BANDS_HZ[index]} Hz`);
   syncBandSliderVisual(slider, currentEqBands[index]);
-  slider.addEventListener('input', (event) => handleBandInput(index, Number(event.currentTarget.value)));
-  slider.addEventListener('dblclick', () => handleBandInput(index, 0));
+  listen(slider, 'input', (event) => handleBandInput(index, Number(event.currentTarget.value)));
+  listen(slider, 'dblclick', () => handleBandInput(index, 0));
   track.appendChild(slider);
 
   const freqLabel = document.createElement('span');
@@ -900,7 +918,7 @@ function initEqCurveTouch() {
     return null;
   }
 
-  curve.addEventListener('pointerdown', (event) => {
+  listen(curve, 'pointerdown', (event) => {
     if (activePointerId !== null || activeTouchId !== null) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     if (event.isPrimary === false) return;
@@ -913,7 +931,7 @@ function initEqCurveTouch() {
     applyPoint(getCurvePoint(event));
   });
 
-  curve.addEventListener('pointermove', (event) => {
+  listen(curve, 'pointermove', (event) => {
     if (activePointerId === null || event.pointerId !== activePointerId) return;
     if (event.cancelable) event.preventDefault();
     const samples = typeof event.getCoalescedEvents === 'function' ? event.getCoalescedEvents() : null;
@@ -936,11 +954,11 @@ function initEqCurveTouch() {
     activePointerId = null;
     lastPoint = null;
   };
-  curve.addEventListener('pointerup', endPointer);
-  curve.addEventListener('pointercancel', endPointer);
-  curve.addEventListener('lostpointercapture', endPointer);
+  listen(curve, 'pointerup', endPointer);
+  listen(curve, 'pointercancel', endPointer);
+  listen(curve, 'lostpointercapture', endPointer);
 
-  curve.addEventListener('touchstart', (event) => {
+  listen(curve, 'touchstart', (event) => {
     if (event.cancelable) event.preventDefault();
     if (activePointerId !== null || activeTouchId !== null) return;
     const touch = (event.changedTouches && event.changedTouches[0])
@@ -951,7 +969,7 @@ function initEqCurveTouch() {
     applyPoint(getCurvePoint(touch));
   }, { passive: false });
 
-  curve.addEventListener('touchmove', (event) => {
+  listen(curve, 'touchmove', (event) => {
     if (event.cancelable) event.preventDefault();
     if (activePointerId !== null || activeTouchId === null) return;
     const touch = findTouch(event.touches, activeTouchId)
@@ -967,8 +985,8 @@ function initEqCurveTouch() {
       lastPoint = null;
     }
   };
-  curve.addEventListener('touchend', endTouch);
-  curve.addEventListener('touchcancel', endTouch);
+  listen(curve, 'touchend', endTouch);
+  listen(curve, 'touchcancel', endTouch);
 }
 
 function initPresetModal() {
@@ -992,19 +1010,19 @@ function initPresetModal() {
   updatePresetUI();
   syncEqBandsPanel();
 
-  presetsTabBtn.addEventListener('click', () => setModalTab('presets'));
-  bandsTabBtn.addEventListener('click', () => setModalTab('bands'));
-  flatBtn.addEventListener('click', () => void applyEqPreset('flat'));
+  listen(presetsTabBtn, 'click', () => setModalTab('presets'));
+  listen(bandsTabBtn, 'click', () => setModalTab('bands'));
+  listen(flatBtn, 'click', () => void applyEqPreset('flat'));
   initEqCurveTouch();
 
-  btn.addEventListener('click', () => {
+  listen(btn, 'click', () => {
     if (isPresetModalOpen()) closePresetModal(true);
     else openPresetModal();
   });
 
-  closeBtn.addEventListener('click', () => closePresetModal(true));
+  listen(closeBtn, 'click', () => closePresetModal(true));
 
-  modal.addEventListener('click', (event) => {
+  listen(modal, 'click', (event) => {
     if (event.target === modal) {
       closePresetModal(true);
       return;
@@ -1016,7 +1034,7 @@ function initPresetModal() {
     void applyEqPreset(id);
   });
 
-  modal.addEventListener('keydown', (event) => {
+  listen(modal, 'keydown', (event) => {
     if (event.key !== 'Tab') return;
     const focusables = Array.from(modal.querySelectorAll('button, input[type="range"]'))
       .filter((element) => element.getClientRects().length > 0);
@@ -1032,7 +1050,7 @@ function initPresetModal() {
     }
   });
 
-  document.addEventListener('keydown', (event) => {
+  listen(document, 'keydown', (event) => {
     if (event.key === 'Escape' && isPresetModalOpen()) {
       event.preventDefault();
       closePresetModal(true);
@@ -1091,7 +1109,7 @@ async function initBooster() {
 }
 
 function initTabListClick() {
-  $('.tabs__list')?.addEventListener('click', (event) => {
+  listen($('.tabs__list'), 'click', (event) => {
     event.preventDefault();
     const ele = event.target.closest('.tab');
     if (!ele) return;
@@ -1107,7 +1125,7 @@ function initTabListClick() {
 
 function initStars() {
   document.querySelectorAll('.star').forEach((element) => {
-    element.addEventListener('click', (target) => {
+    listen(element, 'click', (target) => {
       const action = target.currentTarget.getAttribute('data-action');
       if (action === 'support') sendToBackground('url', { url: LINKS.support });
       else if (action === 'review') sendToBackground('url', { url: LINKS.review });
@@ -1116,7 +1134,7 @@ function initStars() {
 }
 
 function initModeToggle() {
-  $('#toogle')?.addEventListener('click', async (event) => {
+  listen($('#toogle'), 'click', async (event) => {
     const darkMode = event.currentTarget.checked;
     await setStorage('darkMode', darkMode);
     $('body')?.classList.toggle('dark', darkMode);
@@ -1135,7 +1153,7 @@ function setVolumeUi(value) {
 let muteTogglePending = false;
 
 function initMute() {
-  $('#volume')?.addEventListener('click', async () => {
+  listen($('#volume'), 'click', async () => {
     if (muteTogglePending) return;
     muteTogglePending = true;
     try {
@@ -1189,7 +1207,7 @@ function initMute() {
 }
 
 function initPopupButton() {
-  $('.popupbtn')?.addEventListener('click', async () => {
+  listen($('.popupbtn'), 'click', async () => {
     const data = POPUP_ID === null ? { tabId: await getActiveTabId() } : null;
     sendToBackground('popup', data);
     window.close();
@@ -1197,7 +1215,7 @@ function initPopupButton() {
 }
 
 function initReset() {
-  $('.resetbtn')?.addEventListener('click', async () => {
+  listen($('.resetbtn'), 'click', async () => {
     const boosterMode = await getStorage('boosterMode');
     const mode = SETTINGS[boosterMode != undefined ? boosterMode : 0] || SETTINGS[0];
     const slider = $('.volume-slider');
@@ -1258,13 +1276,13 @@ async function applyCurrentModeValue(value) {
 }
 
 function initSlider() {
-  $('.volume-slider')?.addEventListener('input', async (event) => {
+  listen($('.volume-slider'), 'input', async (event) => {
     await applyCurrentModeValue(Number(event.currentTarget.value));
   });
 }
 
 function initKeyboardTips() {
-  document.addEventListener('keydown', async (event) => {
+  listen(document, 'keydown', async (event) => {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
     if (isPresetModalOpen()) return;
     const target = event.target;
@@ -1300,14 +1318,14 @@ function initKeyboardTips() {
 }
 
 function initArrows() {
-  $('.left-arrow')?.addEventListener('click', async () => {
+  listen($('.left-arrow'), 'click', async () => {
     const boosterMode = await getStorage('boosterMode');
     const mode = boosterMode != undefined ? boosterMode : 0;
     await setStorage('boosterMode', mode === 0 ? 3 : mode - 1);
     await initBooster();
   });
 
-  $('.right-arrow')?.addEventListener('click', async () => {
+  listen($('.right-arrow'), 'click', async () => {
     const boosterMode = await getStorage('boosterMode');
     const mode = boosterMode != undefined ? boosterMode : 0;
     await setStorage('boosterMode', mode === 3 ? 0 : mode + 1);
@@ -1317,7 +1335,7 @@ function initArrows() {
 
 function initModeDots() {
   document.querySelectorAll('.mode-dot').forEach((dot) => {
-    dot.addEventListener('click', async () => {
+    listen(dot, 'click', async () => {
       const mode = Number(dot.dataset.mode);
       if (!Number.isInteger(mode) || mode < 0 || mode >= SETTINGS.length) return;
       await setStorage('boosterMode', mode);
@@ -1336,7 +1354,7 @@ async function load() {
   speakerAnimation = new SpeakerAnimation('#volume');
 
   void updateTabList();
-  tabs.onUpdated.addListener(scheduleTabList);
+  listenExtension(tabs.onUpdated, scheduleTabList);
 
   initSize();
   initLinks();
@@ -1377,5 +1395,6 @@ receiveFromBackground('close', closePopup);
 if (document.readyState === 'complete') {
   void load();
 } else {
-  window.addEventListener('load', () => void load(), { once: true });
+  listen(window, 'load', () => void load(), { once: true });
 }
+window.addEventListener('pagehide', () => cleanupListeners(), { once: true });
