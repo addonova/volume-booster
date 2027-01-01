@@ -95,7 +95,7 @@ Press __RESET_ICON__ to restore the default level for the current mode.
 Tip: EQ presets
 
 @tip_eq_presets_message
-Press __EQ_ICON__ next to the slider to open <strong>Preset</strong> options and choose from 16 EQ presets.
+Press __EQ_ICON__ next to the slider to open <strong>Preset</strong> options and choose from 17 EQ presets.
 
 @eq_tab_presets
 Presets
@@ -127,6 +127,8 @@ Bass Boost
 Treble Boost
 @eq_vocal
 Vocal
+@eq_lofi
+Lofi
 @eq_podcast
 Podcast
 @eq_movie

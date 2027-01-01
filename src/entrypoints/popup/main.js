@@ -70,6 +70,7 @@ const EQ_PRESETS = [
   { id: 'podcast', group: 'media', values: [-6, -6, -3, -4, -1, 3, 5, 4, 2, -2] },
   { id: 'movie', group: 'media', values: [4, 4, 1, -2, -1, 2, 3, 3, 2, 1] },
   { id: 'gaming', group: 'media', values: [2, 2, 0, -2, -2, 2, 4, 5, 3, 1] },
+  { id: 'lofi', group: 'music', values: [3, 4, 3, 1, 0, -1, -2, -3, -4, -5] },
 ];
 const EQ_PRESET_MAP = Object.fromEntries(EQ_PRESETS.map((preset) => [preset.id, preset]));
 
@@ -615,11 +616,12 @@ const PRESET_ICONS = {
   acoustic: '<circle cx="8" cy="16" r="4.5"/><circle cx="8" cy="16" r="1.5"/><path d="m11.5 12.5 8-8M17 4l3 3"/>',
   metal: '<path d="M12 3c4.5 0 8 2.5 8 6 0 4-5 12-8 12S4 13 4 9c0-3.5 3.5-6 8-6z"/>',
   dance: '<circle cx="12" cy="13" r="7"/><path d="M12 3v3M5 13h14M8 7.5c2 1.5 6 1.5 8 0M8 18.5c2-1.5 6-1.5 8 0"/>',
+  lofi: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="12" r="2"/><circle cx="15.5" cy="12" r="2"/><path d="M8.5 12h7M7 19v-2M17 19v-2"/>',
 };
 
 function presetIconSvg(id) {
   const body = PRESET_ICONS[id] || PRESET_ICONS.custom;
-  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 }
 
 function getPresetLabel(id) {
