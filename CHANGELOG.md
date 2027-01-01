@@ -2,12 +2,17 @@
 
 All notable changes to Volume Booster are documented in this file.
 
+## [Unreleased] - 2027-01-01
+
+
 ## [1.3.0] - 2026-12-29
 
 ### Added
 
 - Speaker icon now toggles mute and restores the previous per-tab volume level, even after reopening the popup.
 - Direct dragging on the EQ curve in the Bands tab to adjust band levels in real time with touch or mouse.
+
+- Lofi EQ preset with a cassette icon, localized across all supported locales (17 presets in total).
 
 ### Changed
 
