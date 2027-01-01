@@ -212,7 +212,10 @@ async function getMediaStreamId(tabId, callback) {
       targetTabId: Number(tabId),
     });
     callback(sid);
-  } catch {}
+  } catch (error) {
+    console.error('Failed to get media stream ID for tab', tabId, error);
+    callback(null);
+  }
 }
 
 function registerFullscreenSync() {
@@ -226,7 +229,11 @@ function registerFullscreenSync() {
         const windowId = win.id;
         if (info.fullscreen == 1) {
           if (win.state !== 'fullscreen') {
-            try { await storage.local.set({ windowState: win.state }); } catch {}
+            try {
+              await storage.local.set({ windowState: win.state });
+            } catch (error) {
+              console.error('Failed to save window state', error);
+            }
           }
           windows.update(windowId, { state: 'fullscreen' }).catch(() => {});
         } else {
@@ -237,7 +244,9 @@ function registerFullscreenSync() {
             await storage.local.remove('windowState').catch(() => {});
           }
         }
-      } catch {}
+      } catch (error) {
+        console.error('Fullscreen sync failed', error);
+      }
     });
   } catch (e) {
     console.error(e);
@@ -263,7 +272,9 @@ function resetStreams() {
         if (tab && !tab.discarded) {
           action.setBadgeText({ text: '', tabId }).catch(() => {});
         }
-      } catch {}
+      } catch (error) {
+        console.error('Failed to get tab', tabId, error);
+      }
       console.log('delete stream Id: ' + id);
       streams.delete(id);
     }
@@ -384,7 +395,9 @@ export default defineBackground(() => {
   if (!isAutomated()) {
     try {
       void runtime.setUninstallURL(LINKS.support).catch(() => {});
-    } catch {}
+    } catch (error) {
+      console.error('Failed to set uninstall URL', error);
+    }
   }
 
   registerFullscreenSync();

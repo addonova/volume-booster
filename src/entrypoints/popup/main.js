@@ -71,7 +71,6 @@ const EQ_PRESETS = [
   { id: 'movie', group: 'media', values: [4, 4, 1, -2, -1, 2, 3, 3, 2, 1] },
   { id: 'gaming', group: 'media', values: [2, 2, 0, -2, -2, 2, 4, 5, 3, 1] },
 ];
-const EQ_GROUPS = ['general', 'music', 'bass', 'media'];
 const EQ_PRESET_MAP = Object.fromEntries(EQ_PRESETS.map((preset) => [preset.id, preset]));
 
 const POPUP_ID = (() => {
@@ -878,7 +877,9 @@ function initEqCurveTouch() {
           const local = point.matrixTransform(ctm.inverse());
           return { x: local.x, y: local.y };
         }
-      } catch {}
+      } catch (error) {
+        console.warn('SVG curve transform failed, using bounding box', error);
+      }
     }
     const rect = curve.getBoundingClientRect();
     if (!rect || !rect.width || !rect.height) return null;
@@ -926,7 +927,9 @@ function initEqCurveTouch() {
     lastPoint = null;
     try {
       curve.setPointerCapture(event.pointerId);
-    } catch {}
+    } catch (error) {
+      console.warn('Failed to capture pointer on EQ curve', error);
+    }
     if (event.cancelable) event.preventDefault();
     applyPoint(getCurvePoint(event));
   });
@@ -949,7 +952,9 @@ function initEqCurveTouch() {
         if (curve.hasPointerCapture && curve.hasPointerCapture(event.pointerId)) {
           curve.releasePointerCapture(event.pointerId);
         }
-      } catch {}
+      } catch (error) {
+        console.warn('Failed to release pointer capture on EQ curve', error);
+      }
     }
     activePointerId = null;
     lastPoint = null;

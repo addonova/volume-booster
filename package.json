@@ -25,6 +25,6 @@
     "@addonova/browser": "^0.4.1"
   },
   "devDependencies": {
-    "addonova": "^1.3.3"
+    "addonova": "^1.3.4"
   }
 }
