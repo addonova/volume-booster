@@ -41,7 +41,7 @@ export default defineConfig({
     default_locale: 'en',
     short_name: 'volume',
     homepage_url: 'https://www.codehemu.in/2026/02/volume-booster-project.html',
-    permissions: ['tabs', 'tabCapture', 'activeTab', 'storage', 'offscreen'],
+    permissions: ['tabs', 'tabCapture', 'storage', 'offscreen'],
     action: {
       default_title: '__MSG_app_name__',
       default_icon: {
